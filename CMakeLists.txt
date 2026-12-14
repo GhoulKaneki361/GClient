@@ -41,9 +41,9 @@ else()
 endif()
 
 if(VERSION_PATCH STREQUAL "0")
-  project(DDNet VERSION ${VERSION_MAJOR}.${VERSION_MINOR})
+  project(GClient VERSION ${VERSION_MAJOR}.${VERSION_MINOR})
 else()
-  project(DDNet VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH})
+  project(GClient VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH})
 endif()
 
 set(ORIGINAL_CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH})
@@ -2658,6 +2658,38 @@ if(CLIENT)
     components/community_icons.h
     components/console.cpp
     components/console.h
+    components/GClient/bot_render.cpp
+    components/GClient/bot_render.h
+    components/GClient/bot_hookspammer.cpp
+    components/GClient/bot_aimbot_grenade.cpp
+    components/GClient/bot_aimbot.cpp
+    components/GClient/bot_chat_functions.cpp
+    components/GClient/bot_chat_functions.h
+    components/GClient/bot_arraylist.cpp
+    components/GClient/bot_flybot_gores.cpp
+    components/GClient/bot_jetride.cpp
+    components/GClient/bot_arraylist.h
+    components/GClient/bot_grenade_save.cpp
+    components/GClient/bot_fakeaim.cpp
+    components/GClient/bot_fakeaim.h
+    components/GClient/bot_auto_shotgun.cpp
+    components/GClient/bot_auto_unfreeze.cpp
+    components/GClient/bot_auto_unfreeze.h
+    components/GClient/bot_avoidfreeze.cpp
+    components/GClient/bot_tas.cpp
+    components/GClient/bot_tas.h
+    components/GClient/bot_tas_render_spawn.cpp
+    components/GClient/bot_tas_render_spawn.h
+    components/GClient/bot_emotespammer.cpp
+    components/GClient/bot_emotespammer.h
+    components/GClient/bot_dummy_autounfreeze.cpp
+    components/GClient/bot_dummy_autounfreeze.h
+    components/GClient/bot_fng.cpp
+    components/GClient/bot_auto_aled.cpp
+    components/GClient/bot_hookbot.cpp
+    components/GClient/bot_to_tile.cpp
+    components/TClient/bindwheel.cpp
+    components/TClient/bindwheel.h
     components/controls.cpp
     components/controls.h
     components/countryflags.cpp
@@ -2706,6 +2738,7 @@ if(CLIENT)
     components/menus_ingame_touch_controls.cpp
     components/menus_ingame_touch_controls.h
     components/menus_settings.cpp
+    components/GClient/gclient_menu_settings.cpp
     components/menus_settings_appearance.cpp
     components/menus_settings_assets.cpp
     components/menus_settings_controls.cpp

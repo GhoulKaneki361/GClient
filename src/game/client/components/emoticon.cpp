@@ -204,13 +204,13 @@ void CEmoticon::OnRender()
 	RenderTools()->RenderCursor(ScreenCenter + m_SelectorMouse, 24.0f);
 }
 
-void CEmoticon::Emote(int Emoticon)
+void CEmoticon::Emote(int Emoticon, bool Dummy)
 {
 	CNetMsg_Cl_Emoticon Msg;
 	Msg.m_Emoticon = Emoticon;
 	Client()->SendPackMsgActive(&Msg, MSGFLAG_VITAL);
 
-	if(g_Config.m_ClDummyCopyMoves)
+	if(g_Config.m_ClDummyCopyMoves || Dummy)
 	{
 		CMsgPacker MsgDummy(NETMSGTYPE_CL_EMOTICON, false);
 		MsgDummy.AddInt(Emoticon);

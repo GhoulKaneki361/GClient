@@ -69,6 +69,18 @@
 #include "components/touch_controls.h"
 #include "components/voting.h"
 
+#include "components/GClient/bot_auto_unfreeze.h"
+#include "components/GClient/bot_fakeaim.h"
+#include "components/GClient/bot_arraylist.h"
+#include "components/GClient/bot_emotespammer.h"
+#include "components/GClient/bot_tas.h"
+#include "components/GClient/bot_tas_render_spawn.h"
+#include "components/GClient/bot_dummy_autounfreeze.h"
+#include "components/GClient/bot_chat_functions.h"
+#include "components/GClient/bot_render.h"
+
+#include "components/TClient/bindwheel.h"
+
 #include <memory>
 #include <vector>
 
@@ -191,6 +203,18 @@ public:
 	CMenuBackground m_MenuBackground;
 
 	CMapSounds m_MapSounds;
+
+	CAutoUnfreeze m_AutoUnfreeze;
+	CFakeAim m_FakeAim;
+	CArrayList m_ArrayList;
+	CTasRecorder m_TasRecorder;
+	CTasRecorderSpawnRender m_TasRecorderRender;
+	CEmoteSpammer m_EmoteSpammer;
+	CGClientRender m_GClientRender;
+	CBindWheel m_BindWheel;
+	CDummyAutoUnfreeze m_DummyAutoUnfreeze;
+
+	CChatFunctions m_ChatFunctions;
 
 	CRaceDemo m_RaceDemo;
 	CGhost m_Ghost;
@@ -661,6 +685,7 @@ public:
 	int DDNetVersion() const override;
 	const char *DDNetVersionStr() const override;
 	int ClientVersion7() const override;
+	void RewriteDDNetVersionStr();
 
 	void DoTeamChangeMessage7(const char *pName, int ClientId, int Team, const char *pPrefix = "");
 

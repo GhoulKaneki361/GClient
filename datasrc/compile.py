@@ -89,6 +89,17 @@ def gen_network_header():
 	print("""
 enum
 {
+	TCLIENT_SPOOFER = 0,
+	RUSHIE_SPOOFER,
+	BESTCLIENT_SPOOFER,
+	STORMA_SPOOFER,
+	ENTITY_SPOOFER,
+	CHILLERBOTUX_SPOOFER,
+	OWN_SPOOFER
+};
+
+enum
+{
 	WEAPON_GAME = -3, // team switching etc
 	WEAPON_SELF = -2, // console kill command
 	WEAPON_WORLD = -1, // death tiles etc

@@ -206,6 +206,12 @@ public:
 		CUuid m_ConnectionId;
 		int64_t m_RedirectDropTime;
 
+		// TClient 
+		char m_aTClientVersionStr[128];
+
+		//Rushie
+		char m_aRushieVersionStr[128];
+
 		int m_aIdMap[LEGACY_MAX_CLIENTS];
 		int m_aReverseIdMap[MAX_CLIENTS];
 

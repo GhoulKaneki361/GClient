@@ -237,8 +237,111 @@ int CClient::SendMsgActive(CMsgPacker *pMsg, int Flags)
 	return SendMsg(g_Config.m_ClDummy, pMsg, Flags);
 }
 
+void CClient::SendBClientInfo(int Conn)
+{
+	int64_t ExeSize = BCLIENT_EXE_SIZE;
+	{
+		CMsgPacker Msg(NETMSG_IAMBESTCLIENT, true);
+		Msg.AddString(BCLIENT_BUILD_DATE);
+		SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+	}
+	{
+		CMsgPacker Msg(NETMSG_IAMTATER, true);
+		Msg.AddString(BCLIENT_BUILD_DATE);
+		SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+	}
+	{
+		char aBuf[32];
+		str_format(aBuf, sizeof(aBuf), "%" PRId64, ExeSize);
+		CMsgPacker Msg(NETMSG_BESTCLIENT_EXESIZE, true);
+		Msg.AddString(aBuf);
+		SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+	}
+}
+
+// void CClient::SendAllTheHaxx(bool Conn)
+// {
+// 	CMsgPacker Msg(NETMSG_IAMALLTHEHAXX);
+// 	Msg.AddInt(GAME_ATH_VERSION_NUMERIC);
+// 	Msg.AddString(
+// 		"AllTheHaxx " ALLTHEHAXX_VERSION
+// 		" (Teeworlds " GAME_VERSION
+// 		", DDNet " DDNET_VERSION
+// 		", built on " BUILD_DATE
+// 		")",
+// 		0
+// 	);
+// 	Msg.AddInt(Dummy);
+// 	SendMsg(&Msg, MSGFLAG_VITAL, true, Dummy);
+// }
+
+void CClient::SendStA(bool Conn)
+{
+	CMsgPacker Msg(NETMSG_IAMSTA, true);
+	Msg.AddInt(001);
+	Msg.AddString(STA_BUILD_DATA);
+	Msg.AddInt(Conn);
+	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::SendEntityInfo(int Conn)
+{
+	CMsgPacker Msg(NETMSG_IAMQXD, true);
+	Msg.AddString(ENTITY_BUILD_DATA);
+	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::SendRClientInfo(int Conn)
+{
+	{
+		CMsgPacker Msg(NETMSG_IAMRUSHIE, true);
+		Msg.AddString(RCLIENT_BUILD_DATE);
+		SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+	}
+
+	{
+		CMsgPacker Msg(NETMSG_IAMTATER, true);
+		Msg.AddString("10.9.0 built on Nov  9 2026, 17:08:06");
+		SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+	}
+}
+
+void CClient::SendTClientInfo(int Conn)
+{
+	CMsgPacker Msg(NETMSG_IAMTATER, true);
+	Msg.AddString("10.9.0 built on Sep 10 2026, 17:58:24");
+	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+}
+
 void CClient::SendInfo(int Conn)
 {
+	switch(g_Config.m_ClSpooferMode)
+	{
+		case TCLIENT_SPOOFER: { SendTClientInfo(Conn); break; }
+		case RUSHIE_SPOOFER: { SendRClientInfo(Conn); break; }
+		case BESTCLIENT_SPOOFER: { SendBClientInfo(Conn); break; }
+		case ENTITY_SPOOFER: { SendEntityInfo(Conn); break; }
+		case STORMA_SPOOFER: { SendStA(Conn); break; }
+		case OWN_SPOOFER:
+		{ 
+			int NetMsg = 0;
+			switch(g_Config.m_ClOwnSpooferFakeInfo)
+			{
+				case TCLIENT_SPOOFER: { NetMsg = NETMSG_IAMTATER; break; }
+				case RUSHIE_SPOOFER: { NetMsg = NETMSG_IAMRUSHIE; break; }
+				case BESTCLIENT_SPOOFER: { NetMsg = NETMSG_IAMBESTCLIENT; break; }
+				case ENTITY_SPOOFER: { NetMsg = NETMSG_IAMQXD; break; }
+				case STORMA_SPOOFER: { NetMsg = NETMSG_IAMSTA; break; }
+				default: NetMsg = -1;
+			}
+
+			CMsgPacker Msg(NetMsg, true);
+			Msg.AddString(g_Config.m_ClOwnSpooferFakeInfoStr);
+			SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+		}
+		default: break;
+	}
+
 	CMsgPacker MsgVer(NETMSG_CLIENTVER, true);
 	MsgVer.AddRaw(&m_ConnectionId, sizeof(m_ConnectionId));
 	MsgVer.AddInt(GameClient()->DDNetVersion());
@@ -369,7 +472,18 @@ void CClient::SendInput()
 		{
 			// pack input
 			CMsgPacker Msg(NETMSG_INPUT, true);
-			Msg.AddInt(m_aAckGameTick[i]);
+			int AckTick = m_aAckGameTick[i];
+            if(g_Config.m_ClPingFake > 0)
+            {
+                int RealPingMs = GetPredictionTime();
+                int DeltaMs = g_Config.m_ClPingFake - RealPingMs;
+                AckTick -= DeltaMs * SERVER_TICK_SPEED / 1000;
+                if(AckTick < 0)
+                    AckTick = 0;
+                if(AckTick > m_aCurGameTick[g_Config.m_ClDummy])
+                    AckTick = m_aCurGameTick[g_Config.m_ClDummy];
+            }
+            Msg.AddInt(AckTick);
 			Msg.AddInt(m_aPredTick[g_Config.m_ClDummy]);
 			Msg.AddInt(Size);
 
@@ -1973,6 +2087,35 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 				MsgP.AddInt(ResultCheck);
 				SendMsg(Conn, &MsgP, MSGFLAG_VITAL);
 			}
+		}
+		else if(Msg == NETMSG_TATER_CHECKSUM_REQUEST)
+		{
+#ifndef TCLIENT_CHECKSUM_SALT
+// salt@sjrc6.github.io: 26e65800-d8d9-3e8f-8d53-acdd1461f0a9
+#define TCLIENT_CHECKSUM_SALT \
+	{ \
+		{ \
+			0x26, 0xe6, 0x58, 0x00, 0xd8, 0xd9, 0x3e, 0x8f, \
+				0x8d, 0x53, 0xac, 0xdd, 0x14, 0x61, 0xf0, 0xa9, \
+		} \
+	}
+#endif
+			CUuid *pUuid = (CUuid *)Unpacker.GetRaw(sizeof(*pUuid));
+			if(Unpacker.Error())
+			{
+				return;
+			}
+			SHA256_CTX Sha256Ctxt;
+			sha256_init(&Sha256Ctxt);
+			CUuid Salt = TCLIENT_CHECKSUM_SALT;
+			sha256_update(&Sha256Ctxt, &Salt, sizeof(Salt));
+			sha256_update(&Sha256Ctxt, pUuid, sizeof(*pUuid));
+			SHA256_DIGEST Sha256 = sha256_finish(&Sha256Ctxt);
+
+			CMsgPacker CSMsg(NETMSG_TATER_CHECKSUM_RESPONSE, true);
+			CSMsg.AddRaw(pUuid, sizeof(*pUuid));
+			CSMsg.AddRaw(&Sha256, sizeof(Sha256));
+			SendMsg(Conn, &CSMsg, MSGFLAG_VITAL);
 		}
 		else if(Msg == NETMSG_RECONNECT)
 		{

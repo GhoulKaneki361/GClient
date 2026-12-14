@@ -1831,6 +1831,96 @@ void CServer::ProcessClientPacket(CNetChunk *pPacket)
 
 			OnNetMsgClientVer(ClientId, pConnectionId, DDNetVersion, pDDNetVersionStr);
 		}
+		else if(Msg == NETMSG_IAMTATER)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("TCLIENT VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_IAMRUSHIE)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("RUSHIE VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_IAMALLTHEHAXX)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("ALLTHEHAXXX VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_IAMBESTCLIENT)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("BESTCLIENT VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_BESTCLIENT_EXESIZE)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("BESTCLIENT EXESIZE", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_IAMQXD)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("ENTITY VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_IAMSTA)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("STA VERSION", "%s", pDDNetVersionStr);
+		}
+		else if(Msg == NETMSG_CHECKSUM_RESPONSE)
+		{
+			log_info("!!! Checksum msg !!!", "");
+			CUuid *pConnectionId = (CUuid *)Unpacker.GetRaw(sizeof(*pConnectionId));
+			SHA256_DIGEST *Checksum = (SHA256_DIGEST *)Unpacker.GetRaw(sizeof(*Checksum));
+			if(Unpacker.Error())
+				return;
+
+			char aHex[2 * sizeof(Checksum->data) + 1];
+			str_hex(aHex, sizeof(aHex), Checksum->data, sizeof(Checksum->data));
+
+			log_info("Checksum", "%s", aHex);
+		}
+		else if(Msg == NETMSG_TATER_CHECKSUM_RESPONSE)
+		{
+			CUuid *pConnectionId = (CUuid *)Unpacker.GetRaw(sizeof(*pConnectionId));
+			SHA256_DIGEST *Checksum = (SHA256_DIGEST *)Unpacker.GetRaw(sizeof(*Checksum));
+			if(Unpacker.Error())
+				return;
+
+			char aHex[2 * sizeof(Checksum->data) + 1];
+			str_hex(aHex, sizeof(aHex), Checksum->data, sizeof(Checksum->data));
+
+			log_info("TClient Checksum", "%s", aHex);
+		}
+		else if(Msg == NETMSG_CHECKSUM_ERROR)
+		{
+			CUuid *pUuid = (CUuid *)Unpacker.GetRaw(sizeof(*pUuid));
+			int Checksum = Unpacker.GetInt();
+			if(Unpacker.Error())
+				return;
+
+			log_info("Checksum error", "%d", Checksum);
+		}
 		else if(Msg == NETMSG_INFO)
 		{
 			const char *pVersion = Unpacker.GetString(CUnpacker::SANITIZE_CC);

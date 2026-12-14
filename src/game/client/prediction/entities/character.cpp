@@ -700,6 +700,21 @@ int CCharacter::Team()
 
 void CCharacter::HandleSkippableTiles(int Index)
 {
+	// handle death-tiles and leaving gamelayer
+	if((Collision()->GetCollisionAt(m_Pos.x + GetProximityRadius() / 3.f, m_Pos.y - GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetCollisionAt(m_Pos.x + GetProximityRadius() / 3.f, m_Pos.y + GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetCollisionAt(m_Pos.x - GetProximityRadius() / 3.f, m_Pos.y - GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetCollisionAt(m_Pos.x - GetProximityRadius() / 3.f, m_Pos.y + GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetFrontCollisionAt(m_Pos.x + GetProximityRadius() / 3.f, m_Pos.y - GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetFrontCollisionAt(m_Pos.x + GetProximityRadius() / 3.f, m_Pos.y + GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetFrontCollisionAt(m_Pos.x - GetProximityRadius() / 3.f, m_Pos.y - GetProximityRadius() / 3.f) == TILE_DEATH ||
+		   Collision()->GetFrontCollisionAt(m_Pos.x - GetProximityRadius() / 3.f, m_Pos.y + GetProximityRadius() / 3.f) == TILE_DEATH) &&
+		!m_Core.m_Super && !m_Core.m_Invincible)
+	{
+		m_Core.m_DeepFrozen = true;
+		return;
+	}
+
 	if(Index < 0)
 		return;
 
@@ -1088,6 +1103,130 @@ void CCharacter::HandleTiles(int Index)
 
 		if(NewJumps != m_Core.m_Jumps)
 			m_Core.m_Jumps = NewJumps;
+	}
+
+	if(m_PredictTiles)
+	{
+		int z = Collision()->IsTeleport(MapIndex);
+		if(!g_Config.m_SvOldTeleportHook && !g_Config.m_SvOldTeleportWeapons && z && !Collision()->TeleOuts(z - 1).empty())
+		{
+			if(m_Core.m_Super || m_Core.m_Invincible)
+				return;
+			int TeleOut = GameWorld()->m_Core.RandomOr0(Collision()->TeleOuts(z - 1).size());
+			m_Core.m_Pos = Collision()->TeleOuts(z - 1)[TeleOut];
+			if(!g_Config.m_SvTeleportHoldHook)
+			{
+				ResetHook();
+			}
+			if(g_Config.m_SvTeleportLoseWeapons)
+			{
+				for(int i = WEAPON_SHOTGUN; i < NUM_WEAPONS - 1; i++)
+				{
+					m_Core.m_aWeapons[i].m_Got = false;
+					if(m_Core.m_ActiveWeapon == i)
+						m_Core.m_ActiveWeapon = WEAPON_GUN;
+				}
+			}
+			return;
+		}
+		const int EvilTeleport = Collision()->IsEvilTeleport(MapIndex);
+		if(EvilTeleport && !Collision()->TeleOuts(EvilTeleport - 1).empty())
+		{
+			if(m_Core.m_Super || m_Core.m_Invincible)
+				return;
+			int TeleOut = GameWorld()->m_Core.RandomOr0(Collision()->TeleOuts(EvilTeleport - 1).size());
+			m_Core.m_Pos = Collision()->TeleOuts(EvilTeleport - 1)[TeleOut];
+			if(!g_Config.m_SvOldTeleportHook && !g_Config.m_SvOldTeleportWeapons)
+			{
+				m_Core.m_Vel = vec2(0, 0);
+
+				if(!g_Config.m_SvTeleportHoldHook)
+				{
+					ResetHook();
+					GameWorld()->ReleaseHooked(GetCid());
+				}
+				if(g_Config.m_SvTeleportLoseWeapons)
+				{
+					for(int i = WEAPON_SHOTGUN; i < NUM_WEAPONS - 1; i++)
+					{
+						m_Core.m_aWeapons[i].m_Got = false;
+						if(m_Core.m_ActiveWeapon == i)
+							m_Core.m_ActiveWeapon = WEAPON_GUN;
+					}
+				}
+			}
+			return;
+		}
+		if(Collision()->IsCheckEvilTeleport(MapIndex))
+		{
+			if(m_Core.m_Super || m_Core.m_Invincible)
+				return;
+			// first check if there is a TeleCheckOut for the current recorded checkpoint, if not check previous checkpoints
+			for(int k = m_TeleCheckpoint - 1; k >= 0; k--)
+			{
+				if(!Collision()->TeleCheckOuts(k).empty())
+				{
+					int TeleOut = GameWorld()->m_Core.RandomOr0(Collision()->TeleCheckOuts(k).size());
+					m_Core.m_Pos = Collision()->TeleCheckOuts(k)[TeleOut];
+					m_Core.m_Vel = vec2(0, 0);
+
+					if(!g_Config.m_SvTeleportHoldHook)
+					{
+						ResetHook();
+						GameWorld()->ReleaseHooked(GetCid());
+					}
+
+					return;
+				}
+			}
+			// if no checkpointout have been found (or if there no recorded checkpoint), teleport to start
+			// vec2 SpawnPos;
+			// if(GameServer()->m_pController->CanSpawn(m_pPlayer->GetTeam(), &SpawnPos, GetPlayer()->GetCid()))
+			// {
+			// 	m_Core.m_Pos = SpawnPos;
+			// 	m_Core.m_Vel = vec2(0, 0);
+
+			// 	if(!g_Config.m_SvTeleportHoldHook)
+			// 	{
+			// 		ResetHook();
+			// 		GameWorld()->ReleaseHooked(GetCid());
+			// 	}
+			// }
+			return;
+		}
+		if(Collision()->IsCheckTeleport(MapIndex))
+		{
+			if(m_Core.m_Super || m_Core.m_Invincible)
+				return;
+			// first check if there is a TeleCheckOut for the current recorded checkpoint, if not check previous checkpoints
+			for(int k = m_TeleCheckpoint - 1; k >= 0; k--)
+			{
+				if(!Collision()->TeleCheckOuts(k).empty())
+				{
+					int TeleOut = GameWorld()->m_Core.RandomOr0(Collision()->TeleCheckOuts(k).size());
+					m_Core.m_Pos = Collision()->TeleCheckOuts(k)[TeleOut];
+
+					if(!g_Config.m_SvTeleportHoldHook)
+					{
+						ResetHook();
+					}
+
+					return;
+				}
+			}
+			// if no checkpointout have been found (or if there no recorded checkpoint), teleport to start
+			// vec2 SpawnPos;
+			// if(GameServer()->m_pController->CanSpawn(m_pPlayer->GetTeam(), &SpawnPos, GetCid()))
+			// {
+			// 	m_Core.m_Pos = SpawnPos;
+
+			// 	if(!g_Config.m_SvTeleportHoldHook)
+			// 	{
+			// 		ResetHook();
+			// 	}
+			// }
+			return;
+		}		
 	}
 }
 

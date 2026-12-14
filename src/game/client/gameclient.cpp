@@ -43,6 +43,17 @@
 #include "race.h"
 #include "render.h"
 
+#include "components/GClient/bot_auto_unfreeze.h"
+#include "components/GClient/bot_fakeaim.h"
+#include "components/GClient/bot_arraylist.h"
+#include "components/GClient/bot_emotespammer.h"
+#include "components/GClient/bot_tas.h"
+#include "components/GClient/bot_tas_render_spawn.h"
+#include "components/GClient/bot_render.h"
+#include "components/GClient/bot_dummy_autounfreeze.h"
+#include "components/GClient/bot_chat_functions.h"
+#include "components/TClient/bindwheel.h"
+
 #include <base/dbg.h>
 #include <base/io.h>
 #include <base/log.h>
@@ -90,10 +101,37 @@ using namespace std::chrono_literals;
 const char *CGameClient::Version() const { return GAME_VERSION; }
 const char *CGameClient::NetVersion() const { return GAME_NETVERSION; }
 const char *CGameClient::NetVersion7() const { return GAME_NETVERSION7; }
-int CGameClient::DDNetVersion() const { return DDNET_VERSION_NUMBER; }
+int CGameClient::DDNetVersion() const
+{ 
+	switch(g_Config.m_ClSpooferMode)
+	{
+		case TCLIENT_SPOOFER: { return 20010; }
+		case RUSHIE_SPOOFER: { return 20021; }
+		case BESTCLIENT_SPOOFER: { return 20030; }
+		case STORMA_SPOOFER: { return 17042; }
+		case ENTITY_SPOOFER: { return 20030; }
+		case CHILLERBOTUX_SPOOFER: { return 19020; }
+		case OWN_SPOOFER: { return g_Config.m_ClOwnSpooferVersion; } 
+		default: { return DDNET_VERSION_NUMBER; }
+	}
+}
 const char *CGameClient::DDNetVersionStr() const { return m_aDDNetVersionStr; }
 int CGameClient::ClientVersion7() const { return CLIENT_VERSION7; }
 const char *CGameClient::GetItemName(int Type) const { return m_NetObjHandler.GetObjName(Type); }
+
+void CGameClient::RewriteDDNetVersionStr()
+{
+	switch(g_Config.m_ClSpooferMode)
+	{
+		case TCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, TCLIENT_DDNET_STR); break; } //TClient
+		case RUSHIE_SPOOFER: { str_copy(m_aDDNetVersionStr, RCLIENT_DDNET_STR); break; } //Rushie Client
+		case STORMA_SPOOFER: { str_copy(m_aDDNetVersionStr, STA_DDNET_STR); break; } //StormA Client
+		case ENTITY_SPOOFER: { str_copy(m_aDDNetVersionStr, ENTITY_DDNET_STR); break; } //Rushie Client
+		case BESTCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, BCLIENT_DDNET_STR); break; } // Best Client
+		case CHILLERBOTUX_SPOOFER: { str_copy(m_aDDNetVersionStr, CHILLERBOT_DDNET_STR); break; } //Chillerbot-ux
+		case OWN_SPOOFER: { str_copy(m_aDDNetVersionStr, g_Config.m_ClOwnSpooferDDNetStr); break; }
+	}
+}
 
 void CGameClient::OnConsoleInit()
 {
@@ -140,7 +178,14 @@ void CGameClient::OnConsoleInit()
 					      &m_Particles.m_RenderTrail,
 					      &m_Particles.m_RenderTrailExtra,
 					      &m_Items,
+						  &m_AutoUnfreeze,
+						  &m_DummyAutoUnfreeze,
+						  &m_ChatFunctions,
+						  &m_FakeAim,
+						  &m_EmoteSpammer,
 					      &m_Ghost,
+						  &m_TasRecorderRender,
+						  &m_GClientRender,
 					      &m_Players,
 					      &m_MapLayersForeground,
 					      &m_Particles.m_RenderExplosions,
@@ -152,12 +197,15 @@ void CGameClient::OnConsoleInit()
 					      &m_Hud,
 					      &m_Spectator,
 					      &m_Emoticon,
+						  &m_BindWheel,
 					      &m_InfoMessages,
 					      &m_Chat,
 					      &m_Broadcast,
 					      &m_ImportantAlert,
 					      &m_DebugHud,
 					      &m_TouchControls,
+						  &m_ArrayList,
+						  &m_TasRecorder,
 					      &m_Scoreboard,
 					      &m_Statboard,
 					      &m_Motd,
@@ -174,10 +222,13 @@ void CGameClient::OnConsoleInit()
 						  &m_Scoreboard,
 						  &m_Motd, // for pressing esc to remove it
 						  &m_Spectator,
+						  &m_BindWheel,
 						  &m_Emoticon,
 						  &m_ImportantAlert,
 						  &m_Menus,
 						  &m_Controls,
+						  &m_TasRecorder,
+						  &m_FakeAim,
 						  &m_TouchControls,
 						  &m_Binds});
 
@@ -351,6 +402,16 @@ void CGameClient::OnInit()
 	else
 	{
 		str_format(m_aDDNetVersionStr, sizeof(m_aDDNetVersionStr), "%s %s", GAME_NAME, GAME_RELEASE_VERSION);
+	}
+
+	switch(g_Config.m_ClSpooferMode)
+	{
+		case TCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, TCLIENT_DDNET_STR); break; } //TClient
+		case RUSHIE_SPOOFER: { str_copy(m_aDDNetVersionStr, RCLIENT_DDNET_STR); break; } //Rushie Client
+		case BESTCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, BCLIENT_DDNET_STR); break; }
+		case STORMA_SPOOFER: { str_copy(m_aDDNetVersionStr, STA_DDNET_STR); break; }
+		case ENTITY_SPOOFER: { str_copy(m_aDDNetVersionStr, ENTITY_DDNET_STR); break; }
+		case CHILLERBOTUX_SPOOFER: { str_copy(m_aDDNetVersionStr, CHILLERBOT_DDNET_STR); break; } //Chillerbot-ux
 	}
 
 	// TODO: this should be different
@@ -529,6 +590,11 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 	{
 		return m_Controls.SnapInput(pData);
 	}
+	else if(m_TasRecorder.IsPlaying())
+	{
+		mem_copy(pData, &m_DummyInput, sizeof(m_DummyInput));
+		return sizeof(m_DummyInput);
+	}
 	if(m_aLocalIds[!g_Config.m_ClDummy] < 0)
 	{
 		return 0;
@@ -569,6 +635,9 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 		const vec2 Dir = m_LocalCharacterPos - m_aClients[m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos;
 		m_HammerInput.m_TargetX = (int)Dir.x;
 		m_HammerInput.m_TargetY = (int)Dir.y;
+
+		if(m_TasRecorder.IsInWorld())
+			m_DummyInput = m_HammerInput;
 
 		mem_copy(pData, &m_HammerInput, sizeof(m_HammerInput));
 		return sizeof(m_HammerInput);

@@ -582,6 +582,11 @@ protected:
 	// found in menus_settings_ddnet.cpp
 	void RenderSettingsDDNet(CUIRect MainView);
 
+	// found in GClient/gclient_menu_settings.cpp
+	void RenderSettingsGClient(CUIRect MainView);
+
+	bool DoLine_KeyReader(CUIRect &View, CButtonContainer &ReaderButton, CButtonContainer &ClearButton, const char *pName, const char *pCommand);
+
 	// found in menus_settings_general.cpp
 	void RenderSettingsGeneral(CUIRect MainView);
 	void RenderThemeSelection(CUIRect MainView);
@@ -633,7 +638,9 @@ protected:
 		std::vector<CMapListItem> m_vMaps;
 		char m_aCurrentMapFolder[IO_MAX_PATH_LENGTH] = "";
 		static int MapListFetchCallback(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser);
+		static int TasListFetchCallback(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser);
 		void MapListPopulate();
+		void TasListPopulate();
 		CMenus *m_pMenus;
 		int m_Selection;
 	};
@@ -650,6 +657,7 @@ protected:
 	}
 
 	static CUi::EPopupMenuFunctionResult PopupMapPicker(void *pContext, CUIRect View, bool Active);
+	static CUi::EPopupMenuFunctionResult TasPopupMapPicker(void *pContext, CUIRect View, bool Active);
 
 	void SetNeedSendInfo();
 	void UpdateColors();
@@ -716,6 +724,7 @@ public:
 		SETTINGS_SOUND,
 		SETTINGS_DDNET,
 		SETTINGS_ASSETS,
+		SETTINGS_GCLIENT,
 		SETTINGS_CREDITS,
 
 		SETTINGS_LENGTH,

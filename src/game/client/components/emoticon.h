@@ -9,8 +9,12 @@
 #include <game/client/component.h>
 #include <game/client/ui.h>
 
+#include <game/client/components/TClient/bindwheel.h>
+
 class CEmoticon : public CComponent
 {
+	friend class CBindWheel;
+
 	bool m_WasActive;
 	bool m_Active;
 
@@ -35,7 +39,7 @@ public:
 	bool OnCursorMove(float x, float y, IInput::ECursorType CursorType) override;
 	bool OnInput(const IInput::CEvent &Event) override;
 
-	void Emote(int Emoticon);
+	void Emote(int Emoticon, bool Dummy = false);
 	void EyeEmote(int EyeEmote);
 
 	bool IsActive() const { return m_Active; }

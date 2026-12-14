@@ -340,8 +340,16 @@ void CCamera::OnRender()
 
 		if(GameClient()->m_Snap.m_SpecInfo.m_Active)
 			m_Center = GameClient()->m_Snap.m_SpecInfo.m_Position + m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
-		else
+		else if(!GameClient()->m_TasRecorder.IsInWorld())
 			m_Center = GameClient()->m_LocalCharacterPos + m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
+		else
+		{
+			vec2 PosPrev = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_Y); 
+			vec2 PosCur = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_Y);
+
+			vec2 Position = mix(PosPrev, PosCur, GameClient()->m_TasRecorder.PreviewIntra());
+			m_Center = Position + m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
+		}
 	}
 
 	if(m_ForceFreeview && m_CamType == CAMTYPE_SPEC)

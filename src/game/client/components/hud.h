@@ -77,6 +77,8 @@ class CHud : public CComponent
 	void PreparePlayerStateQuads();
 	void RenderPlayerState(int ClientId);
 
+	void RenderTasState();
+
 	int m_LastSpectatorCountTick;
 	void RenderSpectatorCount();
 	void RenderDummyActions();

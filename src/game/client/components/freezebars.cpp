@@ -53,6 +53,48 @@ void CFreezeBars::RenderFreezeBar(const int ClientId)
 	RenderFreezeBarPos(Position.x, Position.y, FreezeBarWidth, FreezeBarHeight, FreezeProgress, Alpha);
 }
 
+void CFreezeBars::RenderTasFreezeBar(const int ClientId)
+{
+	const float FreezeBarWidth = 64.0f;
+	const float FreezeBarHalfWidth = 32.0f;
+	const float FreezeBarHeight = 16.0f;
+
+	// pCharacter contains the predicted character for local players or the last snap for players who are spectated
+	CCharacterCore *pCharacter = GameClient()->m_TasRecorder.m_TasWorld->GetCharacterById(ClientId)->Core();
+	if(!pCharacter)
+		return;
+
+	if(pCharacter->m_FreezeEnd <= 0 || pCharacter->m_FreezeStart == 0 || pCharacter->m_FreezeEnd <= pCharacter->m_FreezeStart || (pCharacter->m_IsInFreeze && g_Config.m_ClFreezeBarsAlphaInsideFreeze == 0))
+	{
+		return;
+	}
+
+	// the freeze ticks of predicted characters are in predicted time, so compare them against the tick they were predicted to
+	int Tick = GameClient()->m_TasRecorder.m_TasWorld->GameTick();
+
+	const int64_t Max = (int64_t)pCharacter->m_FreezeEnd - pCharacter->m_FreezeStart;
+	float FreezeProgress = std::clamp<int64_t>(Max - ((int64_t)Tick - pCharacter->m_FreezeStart), 0, Max) / (float)Max;
+	if(FreezeProgress <= 0.0f)
+	{
+		return;
+	}
+
+	vec2 PosPrev = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[ClientId].m_TasRenderPrev.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[ClientId].m_TasRenderPrev.m_Y); 
+	vec2 PosCur = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[ClientId].m_TasRenderCur.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[ClientId].m_TasRenderCur.m_Y);
+
+	vec2 Position = mix(PosPrev, PosCur, GameClient()->m_TasRecorder.PreviewIntra());
+	Position.x -= FreezeBarHalfWidth;
+	Position.y += 32;
+
+	float Alpha = GameClient()->IsOtherTeam(ClientId) ? g_Config.m_ClShowOthersAlpha / 100.0f : 1.0f;
+	if(pCharacter->m_IsInFreeze)
+	{
+		Alpha *= g_Config.m_ClFreezeBarsAlphaInsideFreeze / 100.0f;
+	}
+
+	RenderFreezeBarPos(Position.x, Position.y, FreezeBarWidth, FreezeBarHeight, FreezeProgress, Alpha);
+}
+
 void CFreezeBars::RenderFreezeBarPos(float x, const float y, const float Width, const float Height, float Progress, const float Alpha)
 {
 	Progress = std::clamp(Progress, 0.0f, 1.0f);
@@ -231,24 +273,50 @@ void CFreezeBars::OnRender()
 
 	int LocalClientId = GameClient()->m_Snap.m_LocalClientId;
 
-	// render everyone else's freeze bar, then our own
-	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
+	if(!GameClient()->m_TasRecorder.IsInWorld())
 	{
-		if(ClientId == LocalClientId || !IsPlayerInfoAvailable(ClientId))
+		// render everyone else's freeze bar, then our own
+		for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
 		{
-			continue;
-		}
+			if(ClientId == LocalClientId || !IsPlayerInfoAvailable(ClientId))
+			{
+				continue;
+			}
 
-		//don't render if the tee is offscreen
-		if(!ScreenRect.Inside(GameClient()->m_aClients[ClientId].m_RenderPos))
+			//don't render if the tee is offscreen
+			if(!ScreenRect.Inside(GameClient()->m_aClients[ClientId].m_RenderPos))
+			{
+				continue;
+			}
+
+			RenderFreezeBar(ClientId);
+		}
+		if(LocalClientId != -1 && IsPlayerInfoAvailable(LocalClientId))
 		{
-			continue;
+			RenderFreezeBar(LocalClientId);
 		}
-
-		RenderFreezeBar(ClientId);
 	}
-	if(LocalClientId != -1 && IsPlayerInfoAvailable(LocalClientId))
+	else
 	{
-		RenderFreezeBar(LocalClientId);
+		vec2 Pos = GameClient()->m_TasRecorder.GetIntraPos();
+		for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
+		{
+			if(ClientId == LocalClientId || !GameClient()->m_TasRecorder.m_PlayersRenderData[ClientId].m_Active)
+			{
+				continue;
+			}
+
+			//don't render if the tee is offscreen
+			if(!ScreenRect.Inside(Pos))
+			{
+				continue;
+			}
+
+			RenderTasFreezeBar(ClientId);
+		}
+		if(LocalClientId != -1)
+		{
+			RenderTasFreezeBar(LocalClientId);
+		}
 	}
 }

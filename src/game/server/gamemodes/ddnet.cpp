@@ -196,6 +196,29 @@ void CGameControllerDDNet::OnPlayerConnect(CPlayer *pPlayer)
 
 		GameServer()->SendChatTarget(ClientId, "DDraceNetwork Mod. Version: " GAME_VERSION);
 		GameServer()->SendChatTarget(ClientId, "please visit DDNet.org or say /info and make sure to read our /rules");
+
+		IServer::CClientInfo PlayerInfo;
+		Server()->GetClientInfo(ClientId, &PlayerInfo);
+
+		{
+			CMsgPacker Msg(NETMSG_CHECKSUM_REQUEST, true);
+			Msg.AddRaw(PlayerInfo.m_pConnectionId, sizeof(*PlayerInfo.m_pConnectionId));
+			Msg.AddInt(0);
+			Msg.AddInt(500);
+			Server()->SendMsg(&Msg, MSGFLAG_VITAL, ClientId);
+		}
+
+		{
+			CMsgPacker Msg(NETMSG_TATER_CHECKSUM_REQUEST, true);
+			Msg.AddRaw(PlayerInfo.m_pConnectionId, sizeof(*PlayerInfo.m_pConnectionId));
+			Server()->SendMsg(&Msg, MSGFLAG_VITAL, ClientId);
+		}
+
+		str_format(aBuf, sizeof(aBuf), "Client Version: %d", PlayerInfo.m_DDNetVersion);
+		GameServer()->SendChat(-1, TEAM_ALL, aBuf, -1);
+
+		str_format(aBuf, sizeof(aBuf), "DDNet Version: %s", PlayerInfo.m_pDDNetVersionStr);
+		GameServer()->SendChat(-1, TEAM_ALL, aBuf, -1);
 	}
 }
 

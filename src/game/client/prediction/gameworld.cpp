@@ -664,6 +664,14 @@ void CGameWorld::NetObjEnd()
 	}
 }
 
+std::unique_ptr<CGameWorld> CGameWorld::Copy()
+{
+	std::unique_ptr<CGameWorld> Copy = std::make_unique<CGameWorld>();
+	Copy->CopyWorld(this);
+
+	return Copy;
+}
+
 void CGameWorld::CopyWorld(CGameWorld *pFrom)
 {
 	if(pFrom == this || !pFrom)

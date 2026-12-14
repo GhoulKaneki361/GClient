@@ -106,6 +106,23 @@ float CPlayers::GetPlayerTargetAngle(
 		return angle(vec2(Input.m_TargetX, Input.m_TargetY));
 	}
 
+	if(g_Config.m_ClFakeAim && GameClient()->m_aLocalIds[g_Config.m_ClDummy] == ClientId)
+	{
+		const CNetObj_DDNetCharacter *pExtendedData = &GameClient()->m_Snap.m_aCharacters[ClientId].m_ExtendedData;
+		const CNetObj_DDNetCharacter *pPrevExtendedData = GameClient()->m_Snap.m_aCharacters[ClientId].m_pPrevExtendedData;
+		if(pPrevExtendedData && pExtendedData)
+		{
+			float MixX = mix((float)pPrevExtendedData->m_TargetX, (float)pExtendedData->m_TargetX, Client()->IntraGameTick(g_Config.m_ClDummy));
+			float MixY = mix((float)pPrevExtendedData->m_TargetY, (float)pExtendedData->m_TargetY, Client()->IntraGameTick(g_Config.m_ClDummy));
+			return angle(vec2(MixX, MixY));
+		}
+		else
+		{
+			const CNetObj_PlayerInput &Input = GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy];
+			return angle(vec2(Input.m_TargetX, Input.m_TargetY));
+		}
+	}
+
 	// with dummy copy, use the same angle as local player
 	if((GameClient()->m_Snap.m_LocalClientId == ClientId || (GameClient()->PredictDummy() && g_Config.m_ClDummyCopyMoves && GameClient()->m_aLocalIds[!g_Config.m_ClDummy] == ClientId)) &&
 		!GameClient()->m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK)
@@ -956,112 +973,136 @@ void CPlayers::OnRender()
 	// update render info for ninja
 	CTeeRenderInfo aRenderInfo[MAX_CLIENTS];
 	const bool IsTeamPlay = GameClient()->IsTeamPlay();
-	for(int i = 0; i < MAX_CLIENTS; ++i)
+
+	if(!GameClient()->m_TasRecorder.IsInWorld())
 	{
-		aRenderInfo[i] = GameClient()->m_aClients[i].m_RenderInfo;
-		aRenderInfo[i].m_TeeRenderFlags = 0;
-
-		// predict freeze skin only for local players
-		bool Frozen = false;
-		if(i == GameClient()->m_aLocalIds[0] || i == GameClient()->m_aLocalIds[1])
+		for(int i = 0; i < MAX_CLIENTS; ++i)
 		{
-			if(GameClient()->m_aClients[i].m_Predicted.m_FreezeEnd != 0)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
-			if(GameClient()->m_aClients[i].m_Predicted.m_LiveFrozen)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN;
-			if(GameClient()->m_aClients[i].m_Predicted.m_Invincible)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_SPARKLE;
+			aRenderInfo[i] = GameClient()->m_aClients[i].m_RenderInfo;
+			aRenderInfo[i].m_TeeRenderFlags = 0;
 
-			Frozen = GameClient()->m_aClients[i].m_Predicted.m_FreezeEnd != 0;
-		}
-		else
-		{
-			if(GameClient()->m_aClients[i].m_FreezeEnd != 0)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
-			if(GameClient()->m_aClients[i].m_LiveFrozen)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN;
-			if(GameClient()->m_aClients[i].m_Invincible)
-				aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_SPARKLE;
-
-			Frozen = GameClient()->m_Snap.m_aCharacters[i].m_HasExtendedData && GameClient()->m_Snap.m_aCharacters[i].m_ExtendedData.m_FreezeEnd != 0;
-		}
-
-		if((GameClient()->m_aClients[i].m_RenderCur.m_Weapon == WEAPON_NINJA || (Frozen && !GameClient()->m_GameInfo.m_NoSkinChangeForFrozen)) && g_Config.m_ClShowNinja)
-		{
-			// change the skin for the player to the ninja
-			aRenderInfo[i].m_aSixup[g_Config.m_ClDummy].Reset();
-			aRenderInfo[i].ApplySkin(NinjaTeeRenderInfo()->TeeRenderInfo());
-			aRenderInfo[i].m_CustomColoredSkin = IsTeamPlay;
-			if(!IsTeamPlay)
+			// predict freeze skin only for local players
+			bool Frozen = false;
+			if(i == GameClient()->m_aLocalIds[0] || i == GameClient()->m_aLocalIds[1])
 			{
-				aRenderInfo[i].m_ColorBody = ColorRGBA(1, 1, 1);
-				aRenderInfo[i].m_ColorFeet = ColorRGBA(1, 1, 1);
+				if(GameClient()->m_aClients[i].m_Predicted.m_FreezeEnd != 0)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
+				if(GameClient()->m_aClients[i].m_Predicted.m_LiveFrozen)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN;
+				if(GameClient()->m_aClients[i].m_Predicted.m_Invincible)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_SPARKLE;
+
+				Frozen = GameClient()->m_aClients[i].m_Predicted.m_FreezeEnd != 0;
+			}
+			else
+			{
+				if(GameClient()->m_aClients[i].m_FreezeEnd != 0)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
+				if(GameClient()->m_aClients[i].m_LiveFrozen)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_FROZEN;
+				if(GameClient()->m_aClients[i].m_Invincible)
+					aRenderInfo[i].m_TeeRenderFlags |= TEE_EFFECT_SPARKLE;
+
+				Frozen = GameClient()->m_Snap.m_aCharacters[i].m_HasExtendedData && GameClient()->m_Snap.m_aCharacters[i].m_ExtendedData.m_FreezeEnd != 0;
+			}
+
+			if((GameClient()->m_aClients[i].m_RenderCur.m_Weapon == WEAPON_NINJA || (Frozen && !GameClient()->m_GameInfo.m_NoSkinChangeForFrozen)) && g_Config.m_ClShowNinja)
+			{
+				// change the skin for the player to the ninja
+				aRenderInfo[i].m_aSixup[g_Config.m_ClDummy].Reset();
+				aRenderInfo[i].ApplySkin(NinjaTeeRenderInfo()->TeeRenderInfo());
+				aRenderInfo[i].m_CustomColoredSkin = IsTeamPlay;
+				if(!IsTeamPlay)
+				{
+					aRenderInfo[i].m_ColorBody = ColorRGBA(1, 1, 1);
+					aRenderInfo[i].m_ColorFeet = ColorRGBA(1, 1, 1);
+				}
 			}
 		}
-	}
 
-	// get screen edges to avoid rendering offscreen
-	CScreenRect ScreenRect = Graphics()->GetScreen();
-	// expand the edges to prevent popping in/out onscreen
-	//
-	// it is assumed that the tee, all its weapons, and emotes fit into a 200x200 box centered on the tee
-	// this may need to be changed or calculated differently in the future
-	constexpr float PlayerBorderBuffer = 100.0f;
-	ScreenRect.Expand(PlayerBorderBuffer);
+		// get screen edges to avoid rendering offscreen
+		CScreenRect ScreenRect = Graphics()->GetScreen();
+		// expand the edges to prevent popping in/out onscreen
+		//
+		// it is assumed that the tee, all its weapons, and emotes fit into a 200x200 box centered on the tee
+		// this may need to be changed or calculated differently in the future
+		constexpr float PlayerBorderBuffer = 100.0f;
+		ScreenRect.Expand(PlayerBorderBuffer);
 
-	// render everyone else's hook, then our own
-	const int LocalClientId = GameClient()->m_Snap.m_LocalClientId;
-	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
-	{
-		if(ClientId == LocalClientId || !IsPlayerInfoAvailable(ClientId))
+		// render everyone else's hook, then our own
+		const int LocalClientId = GameClient()->m_Snap.m_LocalClientId;
+		for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
 		{
-			continue;
+			if(ClientId == LocalClientId || !IsPlayerInfoAvailable(ClientId))
+			{
+				continue;
+			}
+			RenderHook(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, &aRenderInfo[ClientId], ClientId);
 		}
-		RenderHook(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, &aRenderInfo[ClientId], ClientId);
-	}
-	if(LocalClientId != -1 && IsPlayerInfoAvailable(LocalClientId))
-	{
-		const CGameClient::CClientData *pLocalClientData = &GameClient()->m_aClients[LocalClientId];
-		RenderHook(ScreenRect, &pLocalClientData->m_RenderPrev, &pLocalClientData->m_RenderCur, &aRenderInfo[LocalClientId], LocalClientId);
-	}
-
-	// render spectating players
-	for(const auto &Client : GameClient()->m_aClients)
-	{
-		if(!Client.m_SpecCharPresent)
+		if(LocalClientId != -1 && IsPlayerInfoAvailable(LocalClientId))
 		{
-			continue;
+			const CGameClient::CClientData *pLocalClientData = &GameClient()->m_aClients[LocalClientId];
+			RenderHook(ScreenRect, &pLocalClientData->m_RenderPrev, &pLocalClientData->m_RenderCur, &aRenderInfo[LocalClientId], LocalClientId);
 		}
 
-		const int ClientId = Client.ClientId();
-		float Alpha = (GameClient()->IsOtherTeam(ClientId) || ClientId < 0) ? g_Config.m_ClShowOthersAlpha / 100.f : 1.f;
-		if(ClientId == -2) // ghost
+		// render spectating players
+		for(const auto &Client : GameClient()->m_aClients)
 		{
-			Alpha = g_Config.m_ClRaceGhostAlpha / 100.f;
-		}
-		if(!ScreenRect.Inside(Client.m_SpecChar))
-			continue;
-		RenderTools()->RenderTee(CAnimState::GetIdle(), &SpectatorTeeRenderInfo()->TeeRenderInfo(), EMOTE_BLINK, vec2(1, 0), Client.m_SpecChar, Alpha);
-	}
+			if(!Client.m_SpecCharPresent)
+			{
+				continue;
+			}
 
-	// render everyone else's tee, then either our own or the tee we are spectating.
-	const int RenderLastId = (GameClient()->m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW && GameClient()->m_Snap.m_SpecInfo.m_Active) ? GameClient()->m_Snap.m_SpecInfo.m_SpectatorId : LocalClientId;
-
-	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
-	{
-		if(ClientId == RenderLastId || !IsPlayerInfoAvailable(ClientId))
-		{
-			continue;
+			const int ClientId = Client.ClientId();
+			float Alpha = (GameClient()->IsOtherTeam(ClientId) || ClientId < 0) ? g_Config.m_ClShowOthersAlpha / 100.f : 1.f;
+			if(ClientId == -2) // ghost
+			{
+				Alpha = g_Config.m_ClRaceGhostAlpha / 100.f;
+			}
+			if(!ScreenRect.Inside(Client.m_SpecChar))
+				continue;
+			RenderTools()->RenderTee(CAnimState::GetIdle(), &SpectatorTeeRenderInfo()->TeeRenderInfo(), EMOTE_BLINK, vec2(1, 0), Client.m_SpecChar, Alpha);
 		}
 
-		RenderHookCollLine(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, ClientId);
-		RenderPlayer(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, &aRenderInfo[ClientId], ClientId);
+		// render everyone else's tee, then either our own or the tee we are spectating.
+		const int RenderLastId = (GameClient()->m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW && GameClient()->m_Snap.m_SpecInfo.m_Active) ? GameClient()->m_Snap.m_SpecInfo.m_SpectatorId : LocalClientId;
+
+		for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
+		{
+			if(ClientId == RenderLastId || !IsPlayerInfoAvailable(ClientId))
+			{
+				continue;
+			}
+
+			RenderHookCollLine(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, ClientId);
+			RenderPlayer(ScreenRect, &GameClient()->m_aClients[ClientId].m_RenderPrev, &GameClient()->m_aClients[ClientId].m_RenderCur, &aRenderInfo[ClientId], ClientId);
+		}
+		if(RenderLastId != -1 && IsPlayerInfoAvailable(RenderLastId))
+		{
+			const CGameClient::CClientData *pClientData = &GameClient()->m_aClients[RenderLastId];
+			RenderHookCollLine(ScreenRect, &pClientData->m_RenderPrev, &pClientData->m_RenderCur, RenderLastId);
+			RenderPlayer(ScreenRect, &pClientData->m_RenderPrev, &pClientData->m_RenderCur, &aRenderInfo[RenderLastId], RenderLastId);
+		}
 	}
-	if(RenderLastId != -1 && IsPlayerInfoAvailable(RenderLastId))
+	else
 	{
-		const CGameClient::CClientData *pClientData = &GameClient()->m_aClients[RenderLastId];
-		RenderHookCollLine(ScreenRect, &pClientData->m_RenderPrev, &pClientData->m_RenderCur, RenderLastId);
-		RenderPlayer(ScreenRect, &pClientData->m_RenderPrev, &pClientData->m_RenderCur, &aRenderInfo[RenderLastId], RenderLastId);
+		for(int i = 0; i < MAX_CLIENTS; i++)
+		{
+			if(!GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_Active || i == GameClient()->m_Snap.m_LocalClientId)
+				continue;
+
+			GameClient()->m_TasRecorder.RenderHook(&GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderCur, &GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderInfo, i, GameClient()->m_TasRecorder.PreviewIntra());
+			GameClient()->m_TasRecorder.RenderHookCollLine(&GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderCur, i, GameClient()->m_TasRecorder.PreviewIntra());
+			GameClient()->m_TasRecorder.RenderPlayer(&GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderCur, &GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderInfo, i, GameClient()->m_TasRecorder.PreviewIntra());
+
+		}
+		if(GameClient()->m_Snap.m_LocalClientId != -1 && GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_Active)
+		{
+			GameClient()->m_TasRecorder.DrawPredictedPosition();
+			GameClient()->m_TasRecorder.RenderHook(&GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderCur, &GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderInfo, GameClient()->m_Snap.m_LocalClientId, GameClient()->m_TasRecorder.PreviewIntra());
+			GameClient()->m_TasRecorder.RenderHookCollLine(&GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderCur, GameClient()->m_Snap.m_LocalClientId, GameClient()->m_TasRecorder.PreviewIntra());
+			GameClient()->m_TasRecorder.RenderPlayer(&GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderPrev, &GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderCur, &GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderInfo, GameClient()->m_Snap.m_LocalClientId, GameClient()->m_TasRecorder.PreviewIntra());
+		}
 	}
 }
 

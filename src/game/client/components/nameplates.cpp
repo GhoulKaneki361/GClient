@@ -866,22 +866,38 @@ void CNamePlates::OnRender()
 	if(!g_Config.m_ClNamePlates && !g_Config.m_ClNamePlatesOwn && ShowDirection == 0)
 		return;
 
-	for(int i = 0; i < MAX_CLIENTS; i++)
+	if(!GameClient()->m_TasRecorder.IsInWorld())
 	{
-		const CNetObj_PlayerInfo *pInfo = GameClient()->m_Snap.m_apPlayerInfos[i];
-		if(!pInfo)
-			continue;
+		for(int i = 0; i < MAX_CLIENTS; i++)
+		{
+			const CNetObj_PlayerInfo *pInfo = GameClient()->m_Snap.m_apPlayerInfos[i];
+			if(!pInfo)
+				continue;
 
-		// Each player can also have a spectator char whose name plate is displayed independently
-		if(GameClient()->m_aClients[i].m_SpecCharPresent)
-		{
-			const vec2 RenderPos = GameClient()->m_aClients[i].m_SpecChar;
-			RenderNamePlateGame(RenderPos, pInfo, 0.4f);
+			// Each player can also have a spectator char whose name plate is displayed independently
+			if(GameClient()->m_aClients[i].m_SpecCharPresent)
+			{
+				const vec2 RenderPos = GameClient()->m_aClients[i].m_SpecChar;
+				RenderNamePlateGame(RenderPos, pInfo, 0.4f);
+			}
+			// Only render name plates for active characters
+			if(GameClient()->m_Snap.m_aCharacters[i].m_Active)
+			{
+				const vec2 RenderPos = GameClient()->m_aClients[i].m_RenderPos;
+				RenderNamePlateGame(RenderPos, pInfo, 1.0f);
+			}
 		}
-		// Only render name plates for active characters
-		if(GameClient()->m_Snap.m_aCharacters[i].m_Active)
+	}
+	else
+	{
+		for(int i = 0; i < MAX_CLIENTS; i++)
 		{
-			const vec2 RenderPos = GameClient()->m_aClients[i].m_RenderPos;
+			const CNetObj_PlayerInfo *pInfo = GameClient()->m_Snap.m_apPlayerInfos[i];
+			if(!pInfo || !GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_Active)
+				continue;
+
+			// Only render name plates for active characters
+			const vec2 RenderPos = GameClient()->m_TasRecorder.GetIntraPos(i);
 			RenderNamePlateGame(RenderPos, pInfo, 1.0f);
 		}
 	}

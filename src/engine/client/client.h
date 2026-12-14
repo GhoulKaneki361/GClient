@@ -303,6 +303,11 @@ public:
 	int SendMsgActive(CMsgPacker *pMsg, int Flags) override;
 
 	void SendInfo(int Conn);
+	void SendBClientInfo(int Conn);
+	void SendTClientInfo(int Conn);
+	void SendRClientInfo(int Conn);
+	void SendStA(bool Conn);
+	void SendEntityInfo(int Conn);
 	void SendEnterGame(int Conn);
 	void SendReady(int Conn);
 	void SendMapRequest();

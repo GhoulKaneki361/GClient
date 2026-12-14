@@ -63,7 +63,21 @@ float CTuningParams::GetWeaponFireDelay(int Weapon) const
 	case WEAPON_GRENADE: return (float)m_GrenadeFireDelay / 1000.0f;
 	case WEAPON_LASER: return (float)m_LaserFireDelay / 1000.0f;
 	case WEAPON_NINJA: return (float)m_NinjaFireDelay / 1000.0f;
-	default: dbg_assert_failed("invalid weapon");
+	default: 0.0f;
+	}
+}
+
+float CTuningParams::GetWeaponDistance(int Weapon) const
+{
+	switch(Weapon)
+	{
+	case WEAPON_HAMMER: return 64.0f;
+	case WEAPON_GUN: return 800.0f;
+	case WEAPON_SHOTGUN: return m_LaserReach;
+	case WEAPON_GRENADE: return 0.0f;
+	case WEAPON_LASER: return m_LaserReach;
+	case WEAPON_NINJA: return 0.0f;
+	default: 0.0f;
 	}
 }
 

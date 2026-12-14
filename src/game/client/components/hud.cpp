@@ -623,6 +623,17 @@ void CHud::RenderCursor()
 		// Render local cursor
 		CurWeapon = std::max(0, GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_ActiveWeapon);
 		TargetPos = GameClient()->m_Controls.m_aTargetPos[g_Config.m_ClDummy];
+		if(GameClient()->m_TasRecorder.IsInWorld())
+		{
+
+			vec2 PosPrev = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_Y); 
+			vec2 PosCur = vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_Y);
+
+			vec2 Position = mix(PosPrev, PosCur, GameClient()->m_TasRecorder.PreviewIntra());
+
+			TargetPos = Position + GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy];
+			CurWeapon = GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_Weapon;
+		}
 	}
 	else
 	{
@@ -839,6 +850,255 @@ void CHud::PreparePlayerStateQuads()
 	m_PracticeModeOffset = Graphics()->QuadContainerAddSprite(m_HudQuadContainerIndex, 0.f, 0.f, 12.f, 12.f);
 	m_LockModeOffset = Graphics()->QuadContainerAddSprite(m_HudQuadContainerIndex, 0.f, 0.f, 12.f, 12.f);
 	m_Team0ModeOffset = Graphics()->QuadContainerAddSprite(m_HudQuadContainerIndex, 0.f, 0.f, 12.f, 12.f);
+}
+
+void CHud::RenderTasState()
+{
+	Graphics()->SetColor(1.f, 1.f, 1.f, 1.f);
+
+	// pCharacter contains the predicted character for local players or the last snap for players who are spectated
+	CCharacterCore *pCharacter = GameClient()->m_TasRecorder.GetCharacterCore();
+	CNetObj_Character pPlayer = GameClient()->m_TasRecorder.m_PlayersRenderData[GameClient()->m_Snap.m_LocalClientId].m_TasRenderCur;
+	int TotalJumpsToDisplay = 0;
+	if(g_Config.m_ClShowhudJumpsIndicator)
+	{
+		int AvailableJumpsToDisplay;
+		const bool Grounded = Collision()->IsOnGround(vec2(pPlayer.m_X, pPlayer.m_Y), CCharacterCore::PhysicalSize());
+		int UsedJumps = pCharacter->m_JumpedTotal;
+		if(pCharacter->m_Jumps > 1)
+		{
+			UsedJumps += !Grounded;
+		}
+		else if(pCharacter->m_Jumps == 1)
+		{
+			// If the player has only one jump, each jump is the last one
+			UsedJumps = pPlayer.m_Jumped & 2;
+		}
+		else if(pCharacter->m_Jumps == -1)
+		{
+			// The player has only one ground jump
+			UsedJumps = !Grounded;
+		}
+
+		if(pCharacter->m_EndlessJump && UsedJumps >= absolute(pCharacter->m_Jumps))
+		{
+			UsedJumps = absolute(pCharacter->m_Jumps) - 1;
+		}
+
+		int UnusedJumps = absolute(pCharacter->m_Jumps) - UsedJumps;
+		if(!(pPlayer.m_Jumped & 2) && UnusedJumps <= 0)
+		{
+			// In some edge cases when the player just got another number of jumps, UnusedJumps is not correct
+			UnusedJumps = 1;
+		}
+		TotalJumpsToDisplay = std::clamp(absolute(pCharacter->m_Jumps), 0, 10);
+		AvailableJumpsToDisplay = std::clamp(UnusedJumps, 0, TotalJumpsToDisplay);
+
+		// render available and used jumps
+		int JumpsOffsetY = ((GameClient()->m_GameInfo.m_HudHealthArmor && g_Config.m_ClShowhudHealthAmmo ? 24 : 0) +
+				    (GameClient()->m_GameInfo.m_HudAmmo && g_Config.m_ClShowhudHealthAmmo ? 12 : 0));
+		if(JumpsOffsetY > 0)
+		{
+			Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudAirjump);
+			Graphics()->RenderQuadContainerEx(m_HudQuadContainerIndex, m_AirjumpOffset, AvailableJumpsToDisplay, 0, JumpsOffsetY);
+			Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudAirjumpEmpty);
+			Graphics()->RenderQuadContainerEx(m_HudQuadContainerIndex, m_AirjumpEmptyOffset + AvailableJumpsToDisplay, TotalJumpsToDisplay - AvailableJumpsToDisplay, 0, JumpsOffsetY);
+		}
+		else
+		{
+			Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudAirjump);
+			Graphics()->RenderQuadContainer(m_HudQuadContainerIndex, m_AirjumpOffset, AvailableJumpsToDisplay);
+			Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudAirjumpEmpty);
+			Graphics()->RenderQuadContainer(m_HudQuadContainerIndex, m_AirjumpEmptyOffset + AvailableJumpsToDisplay, TotalJumpsToDisplay - AvailableJumpsToDisplay);
+		}
+	}
+
+	float x = 5 + 12;
+	float y = (5 + 12 + (GameClient()->m_GameInfo.m_HudHealthArmor && g_Config.m_ClShowhudHealthAmmo ? 24 : 0) +
+		   (GameClient()->m_GameInfo.m_HudAmmo && g_Config.m_ClShowhudHealthAmmo ? 12 : 0));
+
+	// render weapons
+	{
+		constexpr float aWeaponWidth[NUM_WEAPONS] = {16, 12, 12, 12, 12, 12};
+		constexpr float aWeaponInitialOffset[NUM_WEAPONS] = {-3, -4, -1, -1, -2, -4};
+		bool InitialOffsetAdded = false;
+		for(int Weapon = 0; Weapon < NUM_WEAPONS; ++Weapon)
+		{
+			if(!pCharacter->m_aWeapons[Weapon].m_Got)
+				continue;
+			if(!InitialOffsetAdded)
+			{
+				x += aWeaponInitialOffset[Weapon];
+				InitialOffsetAdded = true;
+			}
+			if(pPlayer.m_Weapon != Weapon)
+				Graphics()->SetColor(1.0f, 1.0f, 1.0f, 0.4f);
+			Graphics()->QuadsSetRotation(pi * 7 / 4);
+			Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpritePickupWeapons[Weapon]);
+			Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_aWeaponOffset[Weapon], x, y);
+			Graphics()->QuadsSetRotation(0);
+			Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+			x += aWeaponWidth[Weapon];
+		}
+		if(pCharacter->m_aWeapons[WEAPON_NINJA].m_Got)
+		{
+			const int Max = g_pData->m_Weapons.m_Ninja.m_Duration * Client()->GameTickSpeed() / 1000;
+			float NinjaProgress = std::clamp(pCharacter->m_Ninja.m_ActivationTick + g_pData->m_Weapons.m_Ninja.m_Duration * Client()->GameTickSpeed() / 1000 - Client()->GameTick(g_Config.m_ClDummy), 0, Max) / (float)Max;
+			if(NinjaProgress > 0.0f)
+			{
+				RenderNinjaBarPos(x, y - 12, 6.f, 24.f, NinjaProgress);
+			}
+		}
+	}
+
+	// render capabilities
+	x = 5;
+	y += 12;
+	if(TotalJumpsToDisplay > 0)
+	{
+		y += 12;
+	}
+	bool HasCapabilities = false;
+	if(pCharacter->m_EndlessJump)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudEndlessJump);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_EndlessJumpOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_EndlessHook)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudEndlessHook);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_EndlessHookOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_Jetpack)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudJetpack);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_JetpackOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_HasTelegunGun && pCharacter->m_aWeapons[WEAPON_GUN].m_Got)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudTeleportGun);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_TeleportGunOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_HasTelegunGrenade && pCharacter->m_aWeapons[WEAPON_GRENADE].m_Got)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudTeleportGrenade);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_TeleportGrenadeOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_HasTelegunLaser && pCharacter->m_aWeapons[WEAPON_LASER].m_Got)
+	{
+		HasCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudTeleportLaser);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_TeleportLaserOffset, x, y);
+	}
+
+	// render prohibited capabilities
+	x = 5;
+	if(HasCapabilities)
+	{
+		y += 12;
+	}
+	bool HasProhibitedCapabilities = false;
+	if(pCharacter->m_Solo)
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudSolo);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_SoloOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_CollisionDisabled)
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudCollisionDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_CollisionDisabledOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_HookHitDisabled)
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudHookHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_HookHitDisabledOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_HammerHitDisabled)
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudHammerHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_HammerHitDisabledOffset, x, y);
+		x += 12;
+	}
+	if((pCharacter->m_GrenadeHitDisabled && pCharacter->m_HasTelegunGun && pCharacter->m_aWeapons[WEAPON_GUN].m_Got))
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudGunHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_LaserHitDisabledOffset, x, y);
+		x += 12;
+	}
+	if((pCharacter->m_ShotgunHitDisabled && pCharacter->m_aWeapons[WEAPON_SHOTGUN].m_Got))
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudShotgunHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_ShotgunHitDisabledOffset, x, y);
+		x += 12;
+	}
+	if((pCharacter->m_GrenadeHitDisabled && pCharacter->m_aWeapons[WEAPON_GRENADE].m_Got))
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudGrenadeHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_GrenadeHitDisabledOffset, x, y);
+		x += 12;
+	}
+	if((pCharacter->m_LaserHitDisabled && pCharacter->m_aWeapons[WEAPON_LASER].m_Got))
+	{
+		HasProhibitedCapabilities = true;
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudLaserHitDisabled);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_LaserHitDisabledOffset, x, y);
+	}
+
+	// render dummy actions and freeze state
+	x = 5;
+	if(HasProhibitedCapabilities)
+	{
+		y += 12;
+	}
+	// if(GameClient()->m_Snap.m_aCharacters[ClientId].m_ExtendedData.m_Flags & CHARACTERFLAG_LOCK_MODE)
+	// {
+	// 	Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudLockMode);
+	// 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_LockModeOffset, x, y);
+	// 	x += 12;
+	// }
+	// if(GameClient()->m_Snap.m_aCharacters[ClientId].m_ExtendedData.m_Flags & CHARACTERFLAG_PRACTICE_MODE)
+	// {
+	// 	Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudPracticeMode);
+	// 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_PracticeModeOffset, x, y);
+	// 	x += 12;
+	// }
+	// if(GameClient()->m_Snap.m_aCharacters[ClientId].m_ExtendedData.m_Flags & CHARACTERFLAG_TEAM0_MODE)
+	// {
+	// 	Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudTeam0Mode);
+	// 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_Team0ModeOffset, x, y);
+	// 	x += 12;
+	// }
+	if(pCharacter->m_DeepFrozen)
+	{
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudDeepFrozen);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_DeepFrozenOffset, x, y);
+		x += 12;
+	}
+	if(pCharacter->m_LiveFrozen)
+	{
+		Graphics()->TextureSet(GameClient()->m_HudSkin.m_SpriteHudLiveFrozen);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_LiveFrozenOffset, x, y);
+	}
 }
 
 void CHud::RenderPlayerState(const int ClientId)
@@ -1692,7 +1952,10 @@ void CHud::OnRender()
 			}
 			if(GameClient()->m_Snap.m_aCharacters[GameClient()->m_Snap.m_LocalClientId].m_HasExtendedData && g_Config.m_ClShowhudDDRace && GameClient()->m_GameInfo.m_HudDDRace)
 			{
-				RenderPlayerState(GameClient()->m_Snap.m_LocalClientId);
+				if(GameClient()->m_TasRecorder.IsInWorld())
+					RenderTasState();
+				else
+					RenderPlayerState(GameClient()->m_Snap.m_LocalClientId);
 			}
 			RenderSpectatorCount();
 			RenderMovementInformation();

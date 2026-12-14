@@ -21,6 +21,10 @@ class CItems : public CComponent
 	void RenderFlag(const CNetObj_Flag *pPrev, const CNetObj_Flag *pCurrent, const CNetObj_GameData *pPrevGameData, const CNetObj_GameData *pCurGameData);
 	void RenderLaser(const CLaserData *pCurrent, bool IsPredicted = false);
 
+	void RenderTasProjectile(const CProjectileData *pCurrent, int ItemId);
+	void RenderTasPickup(const CNetObj_Pickup *pPrev, const CNetObj_Pickup *pCurrent, bool IsPredicted, int Flags);
+	void RenderTasLaser(const CLaserData *pCurrent, bool IsPredicted);
+
 	int m_ItemsQuadContainerIndex;
 
 public:
