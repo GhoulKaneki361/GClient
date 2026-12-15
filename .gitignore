@@ -10,6 +10,10 @@ docs/html
 bundle/
 !/other/bundle/
 
+# GClient
+auto_build.bat
+gclient-build/
+
 # tidy-alphabetical-start
 .DS_Store
 .ninja_deps
