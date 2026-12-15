@@ -195,8 +195,8 @@ void CControls::GrenadeSave()
 
 	if(CanFire() && NextTickInFreeze(GameClient()->m_Snap.m_LocalClientId, 3))
 	{
-		vec2 TargetPos = GetGrenadeSaveVec();
-		if(TargetPos != vec2(0,0))
+		const vec2 TargetPos = GetGrenadeSaveVec();
+		if(TargetPos != vec2(0, 0))
 		{
 			GetTargetPos(TargetPos);
 			Fire();

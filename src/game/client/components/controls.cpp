@@ -837,24 +837,23 @@ void CControls::IDStealer()
 	if(IDForSteal <= -1)
 	{
 		float Range = 100000.f;
-		
-		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_GameWorld.FindFirst(GameClient()->m_GameWorld.ENTTYPE_CHARACTER));
+		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_GameWorld.ENTTYPE_CHARACTER));
 		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
 		{
-			int i = player->GetId();
+			const int i = player->GetId();
 			if(i == GameClient()->m_aLocalIds[g_Config.m_ClDummy] || i == GameClient()->m_aLocalIds[!g_Config.m_ClDummy])
 				continue;
 			
 			if(!GameClient()->m_aClients[i].m_Active)
 				continue;
 			
-			vec2 TargetPos = GameClient()->m_aClients[i].m_Predicted.m_Pos;
+			const vec2 TargetPos = GameClient()->m_aClients[i].m_Predicted.m_Pos;
 			
-			CGameClient::CClientData *tCharacter = &GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]];
-			CGameClient::CClientData *pCharacter = &GameClient()->m_aClients[i];
+			const CGameClient::CClientData *tCharacter = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId];
+			const CGameClient::CClientData *pCharacter = &GameClient()->m_aClients[i];
 			
-			bool IsOneSolo = tCharacter->m_Solo || pCharacter->m_Solo;
-			bool IsOneSpec = tCharacter->m_Spec || pCharacter->m_Spec;
+			const bool IsOneSolo = tCharacter->m_Solo || pCharacter->m_Solo;
+			const bool IsOneSpec = tCharacter->m_Spec || pCharacter->m_Spec;
 			
 			if(IsOneSolo || IsOneSpec)
 				continue;
@@ -862,10 +861,10 @@ void CControls::IDStealer()
 			if((!GameClient()->m_Teams.SameTeam(GameClient()->m_aLocalIds[g_Config.m_ClDummy], i)))
 				continue;
 
-			if(distance(TargetPos, GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos) > 500.f)
+			if(distance(TargetPos, tCharacter->m_Predicted.m_Pos) > 500.f)
 				continue;
 			
-			float dist = distance(TargetPos, m_aMousePos[g_Config.m_ClDummy] + GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos);
+			float dist = distance(TargetPos, tCharacter->m_Predicted.m_Pos);
 			
 			if(dist < Range)
 			{
@@ -885,8 +884,11 @@ void CControls::IDStealer()
 		if(g_Config.m_ClIdStealerBodyColor) { g_Config.m_ClPlayerColorBody = GameClient()->m_aClients[IDForSteal].m_ColorBody; }
 		if(g_Config.m_ClIdStealerFeeColor) { g_Config.m_ClPlayerColorFeet = GameClient()->m_aClients[IDForSteal].m_ColorFeet; }
 		if(g_Config.m_ClIdStealerEmoticons) {
-			int sendEmote = GameClient()->m_aClients[IDForSteal].m_Emoticon;
-			GameClient()->m_Emoticon.Emote(sendEmote);
+			if(g_Config.m_ClShowEmotes && !GameClient()->m_aClients[IDForSteal].m_EmoticonIgnore && GameClient()->m_aClients[IDForSteal].m_EmoticonStartTick != -1)
+			{
+				const int sendEmote = GameClient()->m_aClients[IDForSteal].m_Emoticon;
+				GameClient()->m_Emoticon.Emote(sendEmote);
+			}
 		}
 		GameClient()->SendInfo(false);
 	}
@@ -1078,13 +1080,18 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 
 	m_aLastData[g_Config.m_ClDummy].m_PlayerFlags = m_aInputData[g_Config.m_ClDummy].m_PlayerFlags;
 
+	if(GameClient()->m_SilentSpec.Active())
+	{
+		mem_copy(pData, &m_aSavedData[g_Config.m_ClDummy], sizeof(m_aSavedData[0]));
+		return sizeof(m_aSavedData[0]);
+	}
+
 	if(GameClient()->m_TasRecorder.IsPlaying() && GameClient()->m_TasRecorder.CanDoTas())
 	{
 		GameClient()->m_TasRecorder.PlaybackTick(&m_aInputData[g_Config.m_ClDummy], &GameClient()->m_DummyInput);
 
 		mem_copy(pData, &m_aInputData[g_Config.m_ClDummy], sizeof(m_aInputData[0]));
 		return sizeof(m_aInputData[0]);
-
 	}
 	else if(GameClient()->m_TasRecorder.IsPlaying() && !GameClient()->m_TasRecorder.CanDoTas())
 	{
@@ -1198,7 +1205,7 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 					const bool Wall = Collision()->IntersectLine(LocalPos, DummyPos, nullptr, nullptr);
 					const bool CanFire = !Wall && distance(LocalPos, DummyPos) < GameClient()->m_aTuning[!g_Config.m_ClDummy].m_LaserReach && GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_FreezeEnd == 0 && GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_FreezeEnd == 0;
 
-					std::vector<CCharacterCore> m_Core(6);
+					std::vector<CCharacterCore> m_Core(10);
 					PredictPosition(GameClient()->m_Snap.m_LocalClientId, m_Core.size(), m_Core.data());
 
 					if(m_Core.back().m_FreezeEnd != 0 && CanFire)
@@ -1244,31 +1251,19 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 				else
 					pDummyInput->m_Hook = 0;
 
-				// if(distance(LocalPos, GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos) < 64.0f && CanHook && GameClient()->m_PredictedChar.m_FreezeEnd > 0)
-				// {
-				// 	vec2 Dir = LocalPos - GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos;
-				// 	pDummyInput->m_WantedWeapon = WEAPON_HAMMER + 1;
-				// 	if(GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_ActiveWeapon == WEAPON_HAMMER)
-				// 	{
-				// 		pDummyInput->m_TargetX = (int)Dir.x;
-				// 		pDummyInput->m_TargetY = (int)Dir.y;
-				// 		pDummyInput->m_Fire += 2;
-				// 	}			
-				// }
-				
 				m_aInputData[!g_Config.m_ClDummy] = *pDummyInput;
 			}
 
 			if(g_Config.m_ClHookFly)
 			{
 				CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
-				vec2 MainPos = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos;
-				vec2 DummyPos = GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos;
+				const vec2 MainPos = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos;
+				const vec2 DummyPos = GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos;
 
-				pDummyInput->m_TargetX = (int)(MainPos.x - GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos.x);
-				pDummyInput->m_TargetY = (int)(MainPos.y - GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos.y);
+				pDummyInput->m_TargetX = (int)(MainPos.x - DummyPos.x);
+				pDummyInput->m_TargetY = (int)(MainPos.y - DummyPos.y);
 
-				bool Freezed = GameClient()->m_PredictedChar.m_FreezeEnd != 0 && !GameClient()->m_PredictedChar.m_IsInFreeze && distance(MainPos, DummyPos) <= 64.0f;
+				const bool Freezed = GameClient()->m_PredictedChar.m_FreezeEnd != 0 && !GameClient()->m_PredictedChar.m_IsInFreeze && distance(MainPos, DummyPos) <= 64.0f;
 				if(Freezed)
 				{
 					pDummyInput->m_Fire += 2;

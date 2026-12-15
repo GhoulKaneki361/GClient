@@ -27,8 +27,6 @@ vec2 CControls::GetShotgunWallshotPos(vec2 posToHit, int CircleRadius, float Acc
     const float startAngle = -pi*10;
     const float endAngle = pi*10;
     const int totalIterations = static_cast<int>((endAngle - startAngle) / Accuracy) + 1;
-
-	int Direction = m_aInputData[g_Config.m_ClDummy].m_Direction;
 	
     struct Result
 	{

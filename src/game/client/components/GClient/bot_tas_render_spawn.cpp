@@ -118,11 +118,8 @@ void CTasRecorderSpawnRender::RefreshCharacters(std::vector<CTasInput> *Input)
                 if(m_StandPositions[0].m_DummyFrame.m_Pos != vec2(0, 0))
                     m_DummyRenderPos.push_back(m_StandPositions[i]);
             }
-
         }
-
     }
-
 }
 
 void CTasRecorderSpawnRender::ClearCharacers()

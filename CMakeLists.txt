@@ -2688,6 +2688,8 @@ if(CLIENT)
     components/GClient/bot_auto_aled.cpp
     components/GClient/bot_hookbot.cpp
     components/GClient/bot_to_tile.cpp
+    components/GClient/silent_spec.cpp
+    components/GClient/silent_spec.h
     components/TClient/bindwheel.cpp
     components/TClient/bindwheel.h
     components/controls.cpp

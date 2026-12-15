@@ -52,6 +52,7 @@
 #include "components/GClient/bot_render.h"
 #include "components/GClient/bot_dummy_autounfreeze.h"
 #include "components/GClient/bot_chat_functions.h"
+#include "components/GClient/silent_spec.h"
 #include "components/TClient/bindwheel.h"
 
 #include <base/dbg.h>
@@ -166,6 +167,7 @@ void CGameClient::OnConsoleInit()
 					      &m_Binds,
 					      &m_Binds.m_SpecialBinds,
 					      &m_Controls,
+						  &m_SilentSpec,
 					      &m_Camera,
 					      &m_Sounds,
 					      &m_Voting,
@@ -226,6 +228,7 @@ void CGameClient::OnConsoleInit()
 						  &m_Emoticon,
 						  &m_ImportantAlert,
 						  &m_Menus,
+						  &m_SilentSpec,
 						  &m_Controls,
 						  &m_TasRecorder,
 						  &m_FakeAim,

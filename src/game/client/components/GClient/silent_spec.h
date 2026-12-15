@@ -26,6 +26,7 @@ class SilentSpec : public CComponent
 
         void OnInit() override;
         void OnConsoleInit() override;
+        bool OnCursorMove(float x, float y, IInput::ECursorType CursorType) override;
 
         static void ConSilentSpec(IConsole::IResult *pResult, void *pUserData);
 

@@ -1,16 +1,10 @@
 //created by GhoulKaneki
 
-#include "../controls.h"
-
-#include <math.h>
-
 #include <engine/shared/config.h>
-
-#include <game/client/gameclient.h>
 #include <engine/keys.h>
 
-#define local_position GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_Pos
-#define local_velocity GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_Vel
+#include "game/client/components/controls.h"
+#include <game/client/gameclient.h>
 
 void CControls::HookSpammer()
 {
@@ -19,8 +13,11 @@ void CControls::HookSpammer()
 
     if(Input()->KeyIsPressed(KEY_MOUSE_2))
     {
-		if(GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_HookState == HOOK_GRABBED || GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_HookState == HOOK_RETRACTED)
+        const int HookState = GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_HookState;
+		if(HookState == HOOK_GRABBED || HookState == HOOK_RETRACTED)
+        {
 			m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
+        }
 		else
         {
 

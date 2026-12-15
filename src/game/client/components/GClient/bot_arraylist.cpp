@@ -33,12 +33,6 @@ void CArrayList::RenderFunctionBubble(float &x, float &y, const char *Text, Colo
 
 	y += (float)g_Config.m_ClRenderFunctionListFontSize + 2.0f;
 	ButtonCount++;
-
-	//Color.r = mix(Color.r, RequiresColor.r, static_cast<float>(ButtonCount / 10.0f));
-	//Color.g = mix(Color.g, RequiresColor.g, static_cast<float>(ButtonCount / 10.0f));
-	//Color.b = mix(Color.b, RequiresColor.b, static_cast<float>(ButtonCount / 10.0f));
-	//Color.a = mix(Color.a, RequiresColor.a, static_cast<float>(ButtonCount / 10.0f));
-
 }
 
 void CArrayList::OnRender()

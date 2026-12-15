@@ -485,9 +485,9 @@ vec2 CControls::GetEdgeAim(int TargetID, int Weapon, bool ItsHook, int Dummy)
 			break;
 
 		// Convert desired angle(hitpoint) to Cartesian coordinates
-		auto pos = vec2(static_cast<int>(targetPos.x + cosf(i) * 28.f),
-			static_cast<int>(targetPos.y + sinf(i) * 28.f));
-		vec2 dir = NormalizeAim(pos - myPos);
+		auto pos = vec2(static_cast<int>(targetPos.x + cosf(i) * 28.0f),
+			static_cast<int>(targetPos.y + sinf(i) * 28.0f));
+		const vec2 dir = NormalizeAim(pos - myPos);
 
 		// Check if hitpoint is hookable and if it is
 		// append it to `hitPoints` and increase `hitPointsCount`

@@ -77,6 +77,7 @@
 #include "components/GClient/bot_tas_render_spawn.h"
 #include "components/GClient/bot_dummy_autounfreeze.h"
 #include "components/GClient/bot_chat_functions.h"
+#include "components/GClient/silent_spec.h"
 #include "components/GClient/bot_render.h"
 
 #include "components/TClient/bindwheel.h"
@@ -215,6 +216,7 @@ public:
 	CDummyAutoUnfreeze m_DummyAutoUnfreeze;
 
 	CChatFunctions m_ChatFunctions;
+	SilentSpec m_SilentSpec;
 
 	CRaceDemo m_RaceDemo;
 	CGhost m_Ghost;

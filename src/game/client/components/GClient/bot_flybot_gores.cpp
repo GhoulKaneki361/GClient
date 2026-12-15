@@ -54,21 +54,22 @@ void CControls::Flybot_Gores()
     vec2 hookpos = vec2(0, 0);
 
     int range = GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength;
-    int nx = (int)nonpredpos.x + range;
-    int ny = (int)nonpredpos.y + range;
+    const int nx = (int)nonpredpos.x + range;
+    const int ny = (int)nonpredpos.y + range;
 	
-	int ox = (int)nonpredpos.x - range;
-    int oy = (int)nonpredpos.y - range;
+	const int ox = (int)nonpredpos.x - range;
+    const int oy = (int)nonpredpos.y - range;
 	
     vec2 Hookcol;
 	
-    int index = GameClient()->Collision()->GetPureMapIndex(nx, ny);
-	int unsignedIndex = GameClient()->Collision()->GetPureMapIndex(ox, oy);
+    const int index = GameClient()->Collision()->GetPureMapIndex(nx, ny);
+	const int unsignedIndex = GameClient()->Collision()->GetPureMapIndex(ox, oy);
 	
-    for(int i = unsignedIndex; i < index; i++){
+    for(int i = unsignedIndex; i <= index; i++)
+    {
         if(Collision()->GetTileIndex(i) != TILE_SOLID)
             continue;
-        vec2 tilepos = GameClient()->Collision()->GetPos(i);
+        const vec2 tilepos = GameClient()->Collision()->GetPos(i);
         if(tilepos.y > local_position.y)
             continue;
         if(distance(local_position, tilepos) > range)
