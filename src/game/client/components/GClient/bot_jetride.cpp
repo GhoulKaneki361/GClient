@@ -49,24 +49,26 @@ void CControls::JetRide(){
     x = TargetPos.x;
     y = TargetPos.y;
 
-    //vec2 nonpredpos = GameClient()->m_PredictedChar.m_Pos + GameClient()->m_PredictedChar.m_Vel * (Client()->PredGameTick(g_Config.m_ClDummy) - Client()->GameTick(g_Config.m_ClDummy));
+    vec2 nonpredpos = local_position + local_velocity;
 
-    if(std::abs(local_position.x + local_velocity.x - x) <= 3)
+    if((int)(std::abs(nonpredpos.x - x)) <= 3)
         m_aInputData[g_Config.m_ClDummy].m_Direction = 0;
-    else if(local_position.x + local_velocity.x - x > 1)
+
+    else if(nonpredpos.x - x > 1)
         m_aInputData[g_Config.m_ClDummy].m_Direction = -1;
-    else if(x - local_position.x + local_velocity.x > 1)
+
+    else if(x - nonpredpos.x > 1)
         m_aInputData[g_Config.m_ClDummy].m_Direction = 1;
 
-    float Priority = abs(local_position.y - y)/(0.5f*13.37f);
+    float Priority = abs(nonpredpos.y - y)/(0.5f*13.37f);
     if(Priority < 1.0f)
         Priority = 1.0f;
 
     float vmod = 0.0f;
 
-    if(y < local_position.y)
+    if(y < nonpredpos.y)
         vmod = -0.55f*Priority;
-    else if(y > local_position.y)
+    else if(y > nonpredpos.y)
         vmod = 0.55f*Priority;
     else
         vmod = 0.0f;

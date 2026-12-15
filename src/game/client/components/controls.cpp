@@ -1190,7 +1190,6 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 
 		if(Client()->DummyConnected())
 		{
-
 			if(g_Config.m_ClDummyShotgunSave)
 			{
 				CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
@@ -1389,7 +1388,7 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 			
 			if(NeedStop)
 			{
-				if(std::abs(Velx) > 0.0f)
+				if(std::abs(Velx) > 0)
 				{
 					m_aInputData[g_Config.m_ClDummy].m_Direction = -std::clamp<int>(Velx, -1, 1);
 				}

@@ -46,14 +46,14 @@ vec2 CControls::GetShotgunWallshotPos(vec2 posToHit, int CircleRadius, float Acc
 
 	concurrency::parallel_for(0, totalIterations, [&](int idx)
 	{
-		float i = startAngle + idx * Accuracy;
+		const float i = startAngle + idx * Accuracy;
 		
 		Result localResult;
 		
-		vec2 headVector = NormalizeAim(direction(i));
+		const vec2 headVector = NormalizeAim(direction(i));
 
-		vec2 m_ProjStart = GameClient()->m_PredictedChar.m_Pos + (normalize(headVector) * 28.f * 0.75f);
-		std::vector<IGraphics::CLineItem> Lines = GameClient()->m_AutoUnfreeze.GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
+		const vec2 m_ProjStart = GameClient()->m_PredictedChar.m_Pos + (normalize(headVector) * 28.f * 0.75f);
+		const std::vector<IGraphics::CLineItem> Lines = GameClient()->m_AutoUnfreeze.GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 		if(Lines.size() <= 1)
 			return;
 
@@ -63,9 +63,9 @@ vec2 CControls::GetShotgunWallshotPos(vec2 posToHit, int CircleRadius, float Acc
 		int b, ImpactTick;
 		if(CheckCollisionForLines(Lines, b, ImpactTick, m_pChr, MaxPredictTicks)) 
 		{
-			vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
+			const vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
 			
-			float velocity = length(m_pChr[ImpactTick].m_Vel + normalize(vec2(Lines[b].m_X0, Lines[b].m_Y0) - TargetPosAtTime) * GameClient()->m_aTuning[g_Config.m_ClDummy].m_ShotgunStrength);
+			const float velocity = length(m_pChr[ImpactTick].m_Vel + normalize(vec2(Lines[b].m_X0, Lines[b].m_Y0) - TargetPosAtTime) * GameClient()->m_aTuning[g_Config.m_ClDummy].m_ShotgunStrength);
 			localResult.velocity = velocity;
 			localResult.targetpos = TargetPosAtTime;
 			localResult.debug_lines = Lines;
@@ -130,10 +130,10 @@ void CControls::AutoShotgun()
 
     if(m_aInputData[g_Config.m_ClDummy].m_Fire&1 && CanFire())
     {
-		vec2 FirePos = GetShotgunWallshotPos(vec2(0,0), 14.0f, 0.24f);
+		const vec2 FirePos = GetShotgunWallshotPos(vec2(0,0), 14.0f, 0.24f);
 		if(FirePos != vec2(0,0))
 		{
-			GetTargetPos(NormalizeAim(FirePos), g_Config.m_ClAutoShotgunSilence);
+			GetTargetPos(FirePos, g_Config.m_ClAutoShotgunSilence);
 		}
     }
 }

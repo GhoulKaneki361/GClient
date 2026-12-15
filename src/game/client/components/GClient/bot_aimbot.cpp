@@ -22,11 +22,11 @@ int CControls::GetWeaponAimbot(int Weapon)
 {
 	const CGameClient::CClientData *tCharacter = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId];
 
-	int m_Aimbot[] = { g_Config.m_ClHammerAimbot, g_Config.m_ClGunAimbot, g_Config.m_ClShotgunAimbot, g_Config.m_ClGrenadeAimbot, g_Config.m_ClLaserAimbot };
-	int m_AimbotFov[] = { g_Config.m_ClHammerAimbotFov, g_Config.m_ClGunAimbotFov, g_Config.m_ClShotgunAimbotFov, g_Config.m_ClGrenadeAimbotFov, g_Config.m_ClLaserAimbotFov };
-	int m_AimbotFriend[] = { g_Config.m_ClHammerAimbotIgnoreFriends, g_Config.m_ClGunAimbotIgnoreFriends, g_Config.m_ClShotgunAimbotIgnoreFriends, g_Config.m_ClGrenadeAimbotIgnoreFriends, g_Config.m_ClLaserAimbotIgnoreFriends };
-	int m_AimbotPriority[] = { g_Config.m_ClHammerAimbotPriority, g_Config.m_ClGunAimbotPriority, g_Config.m_ClShotgunAimbotPriority, g_Config.m_ClGrenadeAimbotPriority, g_Config.m_ClLaserAimbotPriority };
-	int m_ShotIgnore[] = { tCharacter->m_HammerHitDisabled, 0, tCharacter->m_ShotgunHitDisabled, tCharacter->m_GrenadeHitDisabled, tCharacter->m_LaserHitDisabled };
+	const int m_Aimbot[] = { g_Config.m_ClHammerAimbot, g_Config.m_ClGunAimbot, g_Config.m_ClShotgunAimbot, g_Config.m_ClGrenadeAimbot, g_Config.m_ClLaserAimbot };
+	const int m_AimbotFov[] = { g_Config.m_ClHammerAimbotFov, g_Config.m_ClGunAimbotFov, g_Config.m_ClShotgunAimbotFov, g_Config.m_ClGrenadeAimbotFov, g_Config.m_ClLaserAimbotFov };
+	const int m_AimbotFriend[] = { g_Config.m_ClHammerAimbotIgnoreFriends, g_Config.m_ClGunAimbotIgnoreFriends, g_Config.m_ClShotgunAimbotIgnoreFriends, g_Config.m_ClGrenadeAimbotIgnoreFriends, g_Config.m_ClLaserAimbotIgnoreFriends };
+	const int m_AimbotPriority[] = { g_Config.m_ClHammerAimbotPriority, g_Config.m_ClGunAimbotPriority, g_Config.m_ClShotgunAimbotPriority, g_Config.m_ClGrenadeAimbotPriority, g_Config.m_ClLaserAimbotPriority };
+	const int m_ShotIgnore[] = { tCharacter->m_HammerHitDisabled, 0, tCharacter->m_ShotgunHitDisabled, tCharacter->m_GrenadeHitDisabled, tCharacter->m_LaserHitDisabled };
 	if(m_ShotIgnore[Weapon])
 		return -1;
 
@@ -42,7 +42,7 @@ int CControls::GetWeaponAimbot(int Weapon)
 				MousePos -= GameClient()->m_PredictedChar.m_Pos;
 		}
 		
-		float Range = 100000.f;
+		float Range = 1337.0f * 1337.0f;
 		
 		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
 		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
@@ -170,10 +170,7 @@ void CControls::TaserAimbot()
 				continue;
 			
 			vec2 TargetPos = player->GetPos();
-			
-			if(!InFov(180, TargetPos - GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos))
-				continue;
-			
+
 			const CGameClient::CClientData *tCharacter = &GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]];
 			const CGameClient::CClientData *pCharacter = &GameClient()->m_aClients[i];
 			
@@ -537,7 +534,7 @@ void CControls::Aimbot()
 				vec2 PlayerPos = GrenadeAimbot();
 				if(PlayerPos != vec2(0,0))
 				{
-					GetTargetPos(NormalizeAim(PlayerPos));
+					GetTargetPos(PlayerPos, IsSilence(WEAPON_GRENADE, false));
 			 	}
 			}
 			if(g_Config.m_ClGunAimbot && CurrentWeapon == WEAPON_GUN)
@@ -578,7 +575,7 @@ void CControls::Aimbot()
 						TargetPos += TargetVel * time;
 						TargetPos -= mPos;
 						
-						GetTargetPos(NormalizeAim(TargetPos));
+						GetTargetPos(NormalizeAim(TargetPos), IsSilence(WEAPON_GUN, false));
 					}
 				}
 

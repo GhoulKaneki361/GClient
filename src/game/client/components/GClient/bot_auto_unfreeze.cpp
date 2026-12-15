@@ -231,10 +231,10 @@ vec2 CAutoUnfreeze::GetWallshotPos(int MaxBounces, int CircleRadius, float Accur
 		
 		Result localResult;
 		
-		vec2 headVector = GameClient()->m_Controls.NormalizeAim(direction(i));
+		const vec2 headVector = GameClient()->m_Controls.NormalizeAim(direction(i));
 
-		vec2 m_ProjStart = GameClient()->m_PredictedChar.m_Pos + (normalize(headVector) * 28.f * 0.75f);
-		std::vector<IGraphics::CLineItem> Lines = GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
+		const vec2 m_ProjStart = GameClient()->m_PredictedChar.m_Pos + (normalize(headVector) * 28.f * 0.75f);
+		const std::vector<IGraphics::CLineItem> Lines = GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 		if(Lines.empty() || Lines.size() <= 1)
 			return;
 
