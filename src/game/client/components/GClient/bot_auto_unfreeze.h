@@ -28,7 +28,7 @@ class CAutoUnfreeze : public CComponent
         void OnRender() override;
 
         std::vector<IGraphics::CLineItem> GetLaserLines(vec2 StartPos, vec2 HeadVector, float DistanceTravel);
-        vec2 GetWallshotPos(int MaxBounces, int CircleRadius, float Accuracy, int TargetID, int Fov);
+        vec2 GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy, int TargetID, int Fov);
         bool CheckCollisionForLines(std::vector<IGraphics::CLineItem> Lines, int &bounces, int &ImpactTick, std::vector<CCharacterCore> &Char, float *dist = nullptr);
         bool HitCharacter(vec2 Position1, vec2 Position2, vec2 TargetPos, float TeeRadius, float *dist = nullptr, vec2 *HitPos = nullptr);
 

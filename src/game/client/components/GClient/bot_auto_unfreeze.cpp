@@ -196,7 +196,7 @@ void CAutoUnfreeze::PredictPosition(int ID, int t, CCharacterCore *Core)
 	} 
 }
 
-vec2 CAutoUnfreeze::GetWallshotPos(int MaxBounces, int CircleRadius, float Accuracy, int TargetID, int Fov)
+vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy, int TargetID, int Fov)
 {
 	const int MaxPredictTicks = g_Config.m_ClAutoUnFreezePredictTicks;
 
@@ -222,7 +222,7 @@ vec2 CAutoUnfreeze::GetWallshotPos(int MaxBounces, int CircleRadius, float Accur
 	
 	std::vector<Result> results(totalIterations);
 
-	const std::vector<IGraphics::CLineItem> m_CurrentDir = GetLaserLines(GameClient()->m_PredictedChar.m_Pos + (normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.f * 0.75f), GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
+	const std::vector<IGraphics::CLineItem> m_CurrentDir = GetLaserLines(StartPos + (normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.f * 0.75f), GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 	const vec2 m_CurDir = vec2(m_CurrentDir[0].m_X1, m_CurrentDir[0].m_Y1) - vec2(m_CurrentDir[0].m_X0, m_CurrentDir[0].m_Y0);
 
 	concurrency::parallel_for(0, totalIterations, [&](int idx)
@@ -233,7 +233,7 @@ vec2 CAutoUnfreeze::GetWallshotPos(int MaxBounces, int CircleRadius, float Accur
 		
 		const vec2 headVector = GameClient()->m_Controls.NormalizeAim(direction(i));
 
-		const vec2 m_ProjStart = GameClient()->m_PredictedChar.m_Pos + (normalize(headVector) * 28.f * 0.75f);
+		const vec2 m_ProjStart = StartPos + (normalize(headVector) * 28.f * 0.75f);
 		const std::vector<IGraphics::CLineItem> Lines = GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 		if(Lines.empty() || Lines.size() <= 1)
 			return;
@@ -404,7 +404,7 @@ void CAutoUnfreeze::AutoUnfreeze()
 	
 	static float LastFireTime = Client()->GlobalTime();
 
-	CCharacterCore *pCharacter = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted;
+	const CCharacterCore *pCharacter = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted;
 
 	if(g_Config.m_ClAutoUnFreezeChangeLaser && pCharacter->m_FreezeEnd == 0 && pCharacter->m_aWeapons[WEAPON_LASER].m_Got && GameClient()->m_Controls.CanFire())
 	{
@@ -420,17 +420,13 @@ void CAutoUnfreeze::AutoUnfreeze()
 	const int ActivationTick = g_Config.m_ClAutoUnFreezeActivationTick;
     if(LastFireTime < Client()->GlobalTime() && GameClient()->m_Controls.NextTickInFreeze(GameClient()->m_Snap.m_LocalClientId, ActivationTick))
 	{
-		vec2 HitPos = GetWallshotPos(g_Config.m_ClAutoUnFreezePriority, 24.0f, static_cast<float>(1.0f / (float)g_Config.m_ClAutoUnFreezeAccuracy), GameClient()->m_Snap.m_LocalClientId, g_Config.m_ClAutoUnFreezeFov/2);
+		const vec2 HitPos = GetWallshotPos(GameClient()->m_PredictedChar.m_Pos, g_Config.m_ClAutoUnFreezePriority, static_cast<float>(1.0f / (float)g_Config.m_ClAutoUnFreezeAccuracy), GameClient()->m_Snap.m_LocalClientId, g_Config.m_ClAutoUnFreezeFov/2);
 		if(HitPos != vec2(0,0) && length(HitPos) > 0.1f)
 		{
-			//HitPos = GameClient()->m_Controls.NormalizeAim(HitPos);
-			//HitPos = normalize(HitPos) * length(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]);
-			
 			GameClient()->m_Controls.GetTargetPos(HitPos, g_Config.m_ClAutoUnFreezeSilence);
 			GameClient()->m_Controls.Fire();
 
 			LastFireTime = Client()->GlobalTime() + ActivationTick / 10.0f;
-
 		}
 	}
 }
