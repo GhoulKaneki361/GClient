@@ -11,7 +11,7 @@ int CControls::PredictHook(vec2 startPos, vec2 headVector)
 {
 	const float PHYS_SIZE = 30.0f;
 	
-	float LineLength = GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength;
+	const float LineLength = GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength;
 	
 	vec2 exDirection = normalize(headVector);
 	vec2 finishPos = startPos + exDirection * (LineLength - PHYS_SIZE * 1.5f);
@@ -55,14 +55,15 @@ int CControls::PredictHook(vec2 startPos, vec2 headVector)
 
 bool CControls::PredictHookLine(vec2 startPos, vec2 TargetPos, vec2 headVector)
 {
-	constexpr float PHYS_SIZE = 30.0f;
+	static constexpr float PHYS_SIZE = 28.0f;
+	static constexpr float FOR_HOOK_SIZE = PHYS_SIZE * 1.45f / 2.0f;
 	
 	float LineLength = GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength;
 	
 	vec2 exDirection = normalize(headVector);
-	vec2 finishPos = startPos + exDirection * (LineLength - PHYS_SIZE * 1.5f);
+	vec2 finishPos = startPos + exDirection * (LineLength - FOR_HOOK_SIZE * 1.5f);
 
-	vec2 oldPos = startPos + exDirection * PHYS_SIZE * 1.5f;
+	vec2 oldPos = startPos + exDirection * (FOR_HOOK_SIZE * 1.5f);
 	vec2 newPos = oldPos;
 
 	bool DoBreak = false;
@@ -78,34 +79,34 @@ bool CControls::PredictHookLine(vec2 startPos, vec2 TargetPos, vec2 headVector)
 		}
 
 		int TeleNr = 0;
-		const int Hit = Collision()->IntersectLineTeleHook(oldPos, newPos, &finishPos, nullptr, &TeleNr);
+		const int Hit = Collision()->IntersectLineTeleHook(oldPos, newPos, nullptr, &newPos, &TeleNr);
 		
-		if(HookPlayer(oldPos, TargetPos, finishPos, PHYS_SIZE))
+		if(HookPlayer(oldPos, TargetPos, newPos, FOR_HOOK_SIZE))
 			return true;
 
 		if(Hit > 0 || TeleNr > 0)
 			break;
 
-		//newPos.x = round_to_int(newPos.x);
-		//newPos.y = round_to_int(newPos.y);
+		newPos.x = round_to_int(newPos.x);
+		newPos.y = round_to_int(newPos.y);
 
 		if(oldPos == newPos)
 			break;
 
-		//exDirection.x = round_to_int(exDirection.x * 256.0f) / 256.0f;
-		//exDirection.y = round_to_int(exDirection.y * 256.0f) / 256.0f;
+		exDirection.x = round_to_int(exDirection.x * 256.0f) / 256.0f;
+		exDirection.y = round_to_int(exDirection.y * 256.0f) / 256.0f;
 	} while(!DoBreak);
 	return false;
 }
 
 bool CControls::PredictWeaponLine(vec2 startPos, vec2 TargetPos, vec2 headVector, int Weapon)
 {
-	const float PHYS_SIZE = 28.0f;
+	static constexpr float PHYS_SIZE = 28.0f;
 	
 	float LineLength = GameClient()->m_aTuning[g_Config.m_ClDummy].GetWeaponDistance(Weapon);
 	
 	vec2 exDirection = normalize(headVector);
-	vec2 finishPos = startPos + exDirection * (LineLength - PHYS_SIZE * 0.75f);
+	//vec2 finishPos = startPos + exDirection * (LineLength - PHYS_SIZE * 0.75f);
 
 	vec2 oldPos = startPos + exDirection * PHYS_SIZE * 0.75f;
 	vec2 newPos = oldPos;
@@ -123,22 +124,22 @@ bool CControls::PredictWeaponLine(vec2 startPos, vec2 TargetPos, vec2 headVector
 		}
 
 		int TeleNr = 0;
-		const int Hit = Collision()->IntersectLineTeleWeapon(oldPos, newPos, &finishPos, nullptr, &TeleNr);
+		const int Hit = Collision()->IntersectLineTeleWeapon(oldPos, newPos, nullptr, &newPos, &TeleNr);
 		
-		if(HookPlayer(oldPos, TargetPos, finishPos, PHYS_SIZE))
+		if(HookPlayer(oldPos, TargetPos, newPos, PHYS_SIZE))
 			return true;
 
 		if(Hit > 0 || TeleNr > 0)
 			break;
 
-		//newPos.x = round_to_int(newPos.x);
-		//newPos.y = round_to_int(newPos.y);
+		newPos.x = round_to_int(newPos.x);
+		newPos.y = round_to_int(newPos.y);
 
 		if(oldPos == newPos)
 			break;
 
-		//exDirection.x = round_to_int(exDirection.x * 256.0f) / 256.0f;
-		//exDirection.y = round_to_int(exDirection.y * 256.0f) / 256.0f;
+		exDirection.x = round_to_int(exDirection.x * 256.0f) / 256.0f;
+		exDirection.y = round_to_int(exDirection.y * 256.0f) / 256.0f;
 	} while(!DoBreak);
 	return false;
 }

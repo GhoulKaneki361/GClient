@@ -5,6 +5,8 @@
 #include <math.h>
 #include <base/vmath.h>
 #include <vector>
+
+#include <concurrent_vector.h>
 #include <ppl.h>
 
 #include <engine/shared/config.h>
@@ -32,16 +34,7 @@ int CControls::GetWeaponAimbot(int Weapon)
 
 	int ID = -1;
     if(m_Aimbot[Weapon])
-    {
-		vec2 MousePos = vec2(0, 0);
-		if(m_AimbotPriority[Weapon] == 2)
-		{
-			if(!Collision()->IntersectLine(GameClient()->m_PredictedChar.m_Pos, GameClient()->m_PredictedChar.m_Pos + m_aMousePos[g_Config.m_ClDummy], nullptr, &MousePos))
-				MousePos = m_aMousePos[g_Config.m_ClDummy];
-			else
-				MousePos -= GameClient()->m_PredictedChar.m_Pos;
-		}
-		
+    {		
 		float Range = 1337.0f * 1337.0f;
 		
 		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
@@ -82,7 +75,7 @@ int CControls::GetWeaponAimbot(int Weapon)
 			if(m_AimbotFriend[Weapon] && GameClient()->Friends()->IsFriend(GameClient()->m_aClients[i].m_aName, GameClient()->m_aClients[i].m_aClan, true))
 				continue;
 			
-			const float dist = distance(TargetPos, MousePos + m_Pos);
+			const float dist = distance(TargetPos, m_Pos);
 			if(m_AimbotPriority[Weapon] == 1) // Closest to me
 			{
 				if(dist < Range)
@@ -93,7 +86,10 @@ int CControls::GetWeaponAimbot(int Weapon)
 			}	
 			else if(m_AimbotPriority[Weapon] == 2) // Closest to my mouse pos
 			{
-				if(distance(TargetPos, MousePos + m_Pos) < Range)
+				vec2 EndMousePos = m_Pos + m_aMousePos[g_Config.m_ClDummy];
+				Collision()->IntersectLineTeleHook(m_Pos, EndMousePos, nullptr, &EndMousePos);
+
+				if(distance(TargetPos, EndMousePos) < Range)
 				{
 					Range = dist;
 					ID = i;
@@ -268,8 +264,8 @@ int CControls::GetHookAimbotID()
 		if((!GameClient()->m_Teams.SameTeam(GameClient()->m_Snap.m_LocalClientId, i)) || tCharacter->m_HookHitDisabled)
 			continue;
 
-		float dstnce = distance(m_Pos, TargetPos);
-		if(dstnce > GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength + 28.0f * 1.5f)
+		const float dstnce = distance(m_Pos, TargetPos);
+		if(dstnce > GameClient()->m_aTuning[g_Config.m_ClDummy].m_HookLength + (28.0f * 0.5f) * 1.5f)
 			continue;
 
 		//if(Collision()->IntersectLineTeleHook(TargetPos, GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Pos, nullptr, nullptr, nullptr) > 0)
@@ -344,12 +340,13 @@ vec2 CControls::NormalizeAim(vec2 TargetPos)
 
 bool CControls::CanHookWithAimbot(int ID, vec2 *PredPos, int Dummy, bool DoIntersect)
 {
-	int mId = GameClient()->m_aLocalIds[Dummy];
-	vec2 mPos = GameClient()->m_aClients[mId].m_Predicted.m_Pos;
-	vec2 myVel = GameClient()->m_aClients[mId].m_Predicted.m_Vel;
+	const int mId = GameClient()->m_aLocalIds[Dummy];
+
+	const vec2 mPos = GameClient()->m_aClients[mId].m_Predicted.m_Pos;
+	const vec2 myVel = GameClient()->m_aClients[mId].m_Predicted.m_Vel;
 	
 	vec2 TargetPos = GameClient()->m_aClients[ID].m_Predicted.m_Pos;
-	vec2 TargetVel = GameClient()->m_aClients[ID].m_Predicted.m_Vel;
+	const vec2 TargetVel = GameClient()->m_aClients[ID].m_Predicted.m_Vel;
 	
 	const vec2 delta = TargetPos - mPos;
 	const vec2 deltaVel = TargetVel - myVel;
@@ -369,13 +366,13 @@ bool CControls::CanHookWithAimbot(int ID, vec2 *PredPos, int Dummy, bool DoInter
 		// const float qTime = (-sqrt(sol) - b) / (2 * a);
 		const float time = abs(2.f * c / (sqrtf(sol) - b));
 		
-		vec2 FirstPos = TargetPos;
+		const vec2 FirstPos = TargetPos;
 		TargetPos += TargetVel * time;
 
 		if(DoIntersect)
 			Collision()->IntersectLine(FirstPos, TargetPos, nullptr, &TargetPos);
 
-		TargetPos -= mPos;
+		//TargetPos -= mPos;
 		
 		*PredPos = TargetPos;
 		return true;
@@ -446,25 +443,19 @@ void CControls::AutoHammer()
 
 vec2 CControls::GetEdgeAim(int TargetID, int Weapon, bool ItsHook, int Dummy)
 {
-	int hitPointsCount = 0;
-	vec2 hitPoints[32];
-	
 	vec2 PredPos = vec2(0, 0);
 
 	const vec2 myPos = GameClient()->m_aClients[GameClient()->m_aLocalIds[Dummy]].m_Predicted.m_Pos;
 
 	const vec2 startTargetPos = GameClient()->m_aClients[TargetID].m_Predicted.m_Pos;
-	vec2 targetPos = (ItsHook && CanHookWithAimbot(TargetID, &PredPos, g_Config.m_ClDummy, false)) ? PredPos : startTargetPos;
+	vec2 targetPos = (ItsHook && CanHookWithAimbot(TargetID, &PredPos, g_Config.m_ClDummy, true)) ? PredPos : startTargetPos;
 
 	// Predict hook and return, if it's impossible
-	if(ItsHook && PredictHookLine(myPos, startTargetPos, NormalizeAim(startTargetPos - myPos)) && CanHookWithAimbot(TargetID, &PredPos, g_Config.m_ClDummy, true))
-		return PredPos;
+	if(ItsHook && (PredictHookLine(myPos, targetPos, NormalizeAim(targetPos - myPos)) && CanHookWithAimbot(TargetID, &PredPos, g_Config.m_ClDummy, true)))
+		return PredPos - myPos;
 	
 	if(!ItsHook && PredictWeaponLine(myPos, targetPos, NormalizeAim(targetPos - myPos), Weapon))
 		return targetPos - myPos;
-
-	if(ItsHook)
-		targetPos += myPos;
 
 	const float visibleAngle = atan2(targetPos.y - myPos.y, targetPos.x - myPos.x) + pi * 0.5f;
 	
@@ -472,40 +463,36 @@ vec2 CControls::GetEdgeAim(int TargetID, int Weapon, bool ItsHook, int Dummy)
     const float endAngle = pi + visibleAngle;
 	const float accuracy = 1.f / (float)g_Config.m_ClAimbotAccuracy;
     const int totalIterations = static_cast<int>((endAngle - startAngle) / accuracy + 1);		
+
+	constexpr int hitPointsMax = 32;
+	concurrency::concurrent_vector<vec2> hitPoints;
 	
-	for(float i = startAngle; i < endAngle; i += accuracy)
+	concurrency::parallel_for(0, totalIterations, [&](int idx)
 	{
-		//float i = startAngle + idx * accuracy;
+		const float i = startAngle + idx * accuracy;
 		
 		// Return if we have enough hitpoints
-		if(hitPointsCount >= 32)
-			break;
+		if(hitPoints.size() >= hitPointsMax)
+			return;
 
 		// Convert desired angle(hitpoint) to Cartesian coordinates
 		auto pos = vec2(static_cast<int>(targetPos.x + cosf(i) * 28.0f),
 			static_cast<int>(targetPos.y + sinf(i) * 28.0f));
 		const vec2 dir = NormalizeAim(pos - myPos);
 
-		// Check if hitpoint is hookable and if it is
-		// append it to `hitPoints` and increase `hitPointsCount`
 		if(ItsHook && PredictHookLine(myPos, targetPos, dir))
-		{
-			hitPoints[hitPointsCount] = dir;
-			hitPointsCount++;
-		}
+			hitPoints.push_back(dir);
+
 		else if(PredictWeaponLine(myPos, targetPos, dir, Weapon))
-		{
-			hitPoints[hitPointsCount] = dir;
-			hitPointsCount++;
-		}
-	}
+			hitPoints.push_back(dir);
+	});
 
 	// If hitpoints were found
 	// return the best(i.e. middle) hitpoint position
-	if(hitPointsCount > 0)
+	if(hitPoints.size() > 0)
 	{
 		// Calculate the middle index of `hitPoints` array
-		const int middleIndex = (hitPointsCount - 1) / 2;	
+		const int middleIndex = (hitPoints.size() - 1) / 2;	
 		return hitPoints[middleIndex];
 	}
 	return vec2(0, 0);	
@@ -600,7 +587,7 @@ void CControls::Aimbot()
 		int ID = GetHookAimbotID();
 		if(ID >= 0)
 		{
-			vec2 TargetPos = GetEdgeAim(ID, CurrentWeapon, true);
+			const vec2 TargetPos = GetEdgeAim(ID, CurrentWeapon, true);
 			if(TargetPos != vec2(0, 0))
 			{
 				GetTargetPos(NormalizeAim(TargetPos), IsSilence(WEAPON_SELF, true));
