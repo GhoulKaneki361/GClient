@@ -52,7 +52,8 @@ void CControls::AutoAled()
 		if(!GameClient()->m_Teams.SameTeam(LocalId, i))
 			continue;
 
-		if(distance(TargetPos, ProjStartPos) > 24.0f)
+		constexpr float HammerDistance = ((28.0f * 0.5f) + 28.0f) * 0.5f;
+		if(distance(TargetPos, ProjStartPos) > HammerDistance)
 			continue;
 
 		if(Collision()->IntersectFreeze(TargetPos, ProjStartPos, nullptr, nullptr) != TILE_FREEZE)
@@ -71,7 +72,7 @@ void CControls::AutoAled()
 		const vec2 TargetPos = GameClient()->m_aClients[ID].m_Predicted.m_Pos;
 		
 		GetTargetPos(NormalizeAim(TargetPos - m_Pos), true);
-			m_aInputData[g_Config.m_ClDummy].m_Fire += 2;
+		Fire();
 		
 	}
 }
