@@ -20,15 +20,18 @@ extern const char *GIT_SHORTREV_HASH;
 #define GAME_NETVERSION "0.6 626fce9a778df4d4"
 #define GAME_NETVERSION7 "0.7 802f1be60a05665f"
 
+// Hello, Spoofer.
 #define TCLIENT_BUILD_DATE "10.9.0 built on Sep 10 2026, 17:58:24"
 #define RCLIENT_BUILD_DATE "RClient 4.2.0 built on Nov  9 2026, 17:08:06"
+#define CACTUS_BUILD_DATE "Cactus 1.16.1 (built on Dec  9 2026, 19:01:35)"
 #define BCLIENT_BUILD_DATE "3.1.1 stable-beta built on Nov 10 2026, 10:07:09"
-#define STA_BUILD_DATA " StA 0.0.1 (Teeworlds 0.6.4, 17.4.2, DDNet 0.6.4, 17.4.2, built on Mar  3 2024, 22:31:08)"
+#define STA_BUILD_DATA "StA 0.0.1 (Teeworlds 0.6.4, 17.4.2, DDNet 0.6.4, 17.4.2, built on Mar  3 2024, 22:31:08)"
 #define ENTITY_BUILD_DATA "entityclient.net v3.3 built on Nov 22 2026, 19:32:03"
 
 #define BCLIENT_EXE_SIZE 26206720
 
 #define TCLIENT_DDNET_STR "TClient 10.9.0 (3666e31d272a19a2c905c7c9387997d3)"
+#define CACTUS_DDNET_STR "Cactus 1.16.1 (ec605f0bbb6ae49a)"
 #define RCLIENT_DDNET_STR "RClient 4.2.0 (10f5b2e1525210dba02f7ee72de7388e)"
 #define BCLIENT_DDNET_STR "BestClient 3.1.1 stable-beta (cf192e3fb8590dbe2e4f66a191aa6616)"
 #define CHILLERBOT_DDNET_STR "DDNet 19.2 (569d454803266ea3)"

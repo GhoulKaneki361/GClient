@@ -306,6 +306,7 @@ public:
 	void SendBClientInfo(int Conn);
 	void SendTClientInfo(int Conn);
 	void SendRClientInfo(int Conn);
+	void SendCactusInfo(int Conn);
 	void SendStA(bool Conn);
 	void SendEntityInfo(int Conn);
 	void SendEnterGame(int Conn);

@@ -47,12 +47,14 @@ public:
 	int m_aShowHookColl[NUM_DUMMIES];
 
 	bool m_NeedTaserShot;
+	bool m_NeedFastStop;
 
 	int m_FireTick;
 	bool m_Fired;
 
 	vec2 m_FlybotPos = vec2(0, 0);
 	vec2 m_JetRidePos = vec2(0, 0);
+	vec2 m_EdgeDebug = vec2(0, 0);
 
 	CControls();
 	int Sizeof() const override { return sizeof(*this); }
@@ -114,6 +116,12 @@ public:
 	void AvoidFreeze();
 	int AvoidFreezeCheckWays(int Ticks);
 	int AvoidFreezeCheckTicks(int FreezeTick, int Direction, std::vector<CCharacterCore> &m_CoreArray);
+
+	//bot_auto_edge.cpp
+	bool EdgeInFreeze(vec2 Position);
+	bool EdgeFree(vec2 Position);
+	vec2 GetEdge();
+	void AutoEdge();
 
 	//balancebot
 	void BalanceBot();

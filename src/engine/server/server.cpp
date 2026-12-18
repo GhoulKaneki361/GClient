@@ -1887,6 +1887,14 @@ void CServer::ProcessClientPacket(CNetChunk *pPacket)
 
 			log_info("STA VERSION", "%s", pDDNetVersionStr);
 		}
+		else if(Msg == NETMSG_IAMCACTUS)
+		{
+			const char *pDDNetVersionStr = Unpacker.GetString(CUnpacker::SANITIZE_CC);
+			if(Unpacker.Error())
+				return;
+
+			log_info("CACTUS VERSION", "%s", pDDNetVersionStr);	
+		}
 		else if(Msg == NETMSG_CHECKSUM_RESPONSE)
 		{
 			log_info("!!! Checksum msg !!!", "");

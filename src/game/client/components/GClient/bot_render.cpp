@@ -3,6 +3,7 @@
 #include <game/client/gameclient.h>
 
 #include "bot_render.h"
+#include <game/client/animstate.h>
 #include <game/client/components/controls.h>
 
 #include <base/math.h>
@@ -34,6 +35,13 @@ void CGClientRender::OnRender()
 	{
 		constexpr ColorRGBA SUPERMEGACOLOR(1.0f, 0.0f, 0.0f, 0.5f);
 		const vec2 &TargetPos = GameClient()->m_Controls.m_JetRidePos;
+		GameClient()->m_Controls.DrawCircle(TargetPos, 14.0f, SUPERMEGACOLOR);
+	}
+
+	if(GameClient()->m_Controls.m_EdgeDebug != vec2(0, 0))
+	{
+		constexpr ColorRGBA SUPERMEGACOLOR(1.0f, 0.0f, 0.0f, 0.5f);
+		const vec2 &TargetPos = GameClient()->m_Controls.m_EdgeDebug;
 		GameClient()->m_Controls.DrawCircle(TargetPos, 14.0f, SUPERMEGACOLOR);
 	}
 
@@ -260,24 +268,25 @@ void CGClientRender::OnRender()
 			}			
 		}
 	}
-	
-	// if(m_JumpPos.size() > 0 || m_MovePos.size() > 0)
-	// {
-		
-	// 	const ColorRGBA Green(89.f, 255.f, 255.f, 255.f);
-	// 	const ColorRGBA Red(1.f, 0.f, 0.f, 1.f);
-		
-	// 	for(int i = 0; i < (int)m_MovePos.size(); i++)
-	// 	{
-	// 		DrawLine(vec2(m_MovePos[i].x, m_MovePos[i].y - 100.f), vec2(m_MovePos[i].x, m_MovePos[i].y + 100.f), Green);
-	// 	}
-		
-	// 	for(int i = 0; i < (int)m_JumpPos.size(); i++)
-	// 	{
-	// 		DrawBox(m_JumpPos[i], 28.f, Red);
-	// 	}
-		
-	// }
 
+	if(g_Config.m_ClPredictionPositions)
+	{
+		const int Ticks = g_Config.m_ClPredictionPositionsTicks;
+		const ColorRGBA GreenColor(0.0f, 1.0f, 0.0f, 0.5f);
 
+		std::vector<CCharacterCore> Array(Ticks);
+		GameClient()->m_Controls.PredictPosition(GameClient()->m_Snap.m_LocalClientId, Ticks, Array.data());
+
+		for(int i = 0; i < Array.size(); i++)
+		{
+			const float Darkest = 1.0f - ((float)i / (float)(Array.size() - 1));
+
+			ColorRGBA color = GreenColor.Multiply(Darkest);
+			if(Array[i].m_FreezeEnd != 0)
+				color = ColorRGBA(1.0f, 0.0f, 0.0f, 0.5f);
+
+			GameClient()->m_Controls.DrawFullCircle(Array[i].m_Pos, 4.0f, color);
+		}
+		//RenderTools()->RenderTee(CAnimState::GetIdle(), &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_RenderInfo, EMOTE_NORMAL, vec2(0.0f, 0.1f), Array.back->m_Pos, 40.0f / 100.0f);
+	}
 }

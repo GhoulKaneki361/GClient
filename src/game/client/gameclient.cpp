@@ -111,6 +111,7 @@ int CGameClient::DDNetVersion() const
 		case BESTCLIENT_SPOOFER: { return 20030; }
 		case STORMA_SPOOFER: { return 17042; }
 		case ENTITY_SPOOFER: { return 20030; }
+		case CACTUS_SPOOFER: { return 20011; }
 		case CHILLERBOTUX_SPOOFER: { return 19020; }
 		case OWN_SPOOFER: { return g_Config.m_ClOwnSpooferVersion; } 
 		default: { return DDNET_VERSION_NUMBER; }
@@ -129,6 +130,7 @@ void CGameClient::RewriteDDNetVersionStr()
 		case STORMA_SPOOFER: { str_copy(m_aDDNetVersionStr, STA_DDNET_STR); break; } //StormA Client
 		case ENTITY_SPOOFER: { str_copy(m_aDDNetVersionStr, ENTITY_DDNET_STR); break; } //Rushie Client
 		case BESTCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, BCLIENT_DDNET_STR); break; } // Best Client
+		case CACTUS_SPOOFER: { str_copy(m_aDDNetVersionStr, CACTUS_DDNET_STR); break; } // Cactus Client
 		case CHILLERBOTUX_SPOOFER: { str_copy(m_aDDNetVersionStr, CHILLERBOT_DDNET_STR); break; } //Chillerbot-ux
 		case OWN_SPOOFER: { str_copy(m_aDDNetVersionStr, g_Config.m_ClOwnSpooferDDNetStr); break; }
 	}
@@ -411,9 +413,10 @@ void CGameClient::OnInit()
 	{
 		case TCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, TCLIENT_DDNET_STR); break; } //TClient
 		case RUSHIE_SPOOFER: { str_copy(m_aDDNetVersionStr, RCLIENT_DDNET_STR); break; } //Rushie Client
-		case BESTCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, BCLIENT_DDNET_STR); break; }
-		case STORMA_SPOOFER: { str_copy(m_aDDNetVersionStr, STA_DDNET_STR); break; }
-		case ENTITY_SPOOFER: { str_copy(m_aDDNetVersionStr, ENTITY_DDNET_STR); break; }
+		case BESTCLIENT_SPOOFER: { str_copy(m_aDDNetVersionStr, BCLIENT_DDNET_STR); break; } // Best Client
+		case CACTUS_SPOOFER: { str_copy(m_aDDNetVersionStr, CACTUS_DDNET_STR); break; } // Cactus Client
+		case STORMA_SPOOFER: { str_copy(m_aDDNetVersionStr, STA_DDNET_STR); break; } // StormA Client
+		case ENTITY_SPOOFER: { str_copy(m_aDDNetVersionStr, ENTITY_DDNET_STR); break; } //Entity Client
 		case CHILLERBOTUX_SPOOFER: { str_copy(m_aDDNetVersionStr, CHILLERBOT_DDNET_STR); break; } //Chillerbot-ux
 	}
 

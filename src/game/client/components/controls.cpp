@@ -739,7 +739,7 @@ bool CControls::NextTickInFreeze(int ID, int ticks)
 	std::vector<CCharacterCore> pChr(ticks);
 	PredictPosition(ID, ticks, pChr.data());
 	
-	if(pChr.back().m_FreezeEnd > 0)
+	if(pChr.back().m_FreezeEnd > 0 || pChr.back().m_IsInFreeze || pChr.back().m_DeepFrozen)
 		return true;
 	else
 		return false;
@@ -1373,18 +1373,21 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 			}
 		}
 		
-		if(g_Config.m_ClAutoStop)
+		if(g_Config.m_ClAutoStop || m_NeedFastStop)
 		{	
 			static bool NeedStop = false;
 
 			int Velx = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Vel.x;
-			int Direction = m_aInputData[g_Config.m_ClDummy].m_Direction;					
+			int Direction = m_aInputData[g_Config.m_ClDummy].m_Direction;
 
 			if((!Direction && std::abs(Velx) > 0.0f))
 				NeedStop = true;
 
 			if(g_Config.m_ClAutoStopGround && !Collision()->IsOnGround(GameClient()->m_PredictedChar.m_Pos, 28.0f))
 				NeedStop = false;
+
+			if(m_NeedFastStop)
+				NeedStop = true;
 			
 			if(NeedStop)
 			{
@@ -1394,6 +1397,8 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 				}
 				else
 				{
+					if(m_NeedFastStop)
+						m_NeedFastStop = false;
 					NeedStop = false;
 				}
 			}
@@ -1639,7 +1644,7 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 		ToTile();
 		HookSpammer();
 		AutoShotgun();
-		//AutoEdge();
+		AutoEdge();
 		AutoAled();
 		GrenadeSave();
 		TaserAimbot();

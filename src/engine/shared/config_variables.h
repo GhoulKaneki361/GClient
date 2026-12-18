@@ -167,15 +167,15 @@ MACRO_CONFIG_INT(ClAutoPreudoFly, dummy_auto_pseudo_fly, 0, 0, 1, CFGFLAG_CLIENT
 MACRO_CONFIG_INT(ClAutoGrenadeFly, cheat_auto_grenade_fly, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto grenade fly")
 
 MACRO_CONFIG_INT(ClVersionSpooferEnable, cheat_version_spoofer_enable, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable version spoofer")
-MACRO_CONFIG_INT(ClSpooferMode, cheat_spoofermode, 0, 0, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Spoofer mode")
+MACRO_CONFIG_INT(ClSpooferMode, cheat_spoofermode, 0, 0, 7, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Spoofer mode")
 MACRO_CONFIG_INT(ClHideSettingsClient, cheat_hide_settings, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hide gclient funcional settings")
 MACRO_CONFIG_INT(ClAutoTimeout, cheat_autotimeout, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto say /timeout")
 MACRO_CONFIG_INT(ClSendInputAlways, cheat_sendinputalways, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Send input to server always tick")
 MACRO_CONFIG_INT(ClPingFake, cheat_fake_ping, 0, 0, 999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fake ping in ms (0=off)")
 
 MACRO_CONFIG_STR(ClOwnSpooferDDNetStr, cheat_ownspoofer_ddnetstr, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "DDNet Version String")
-MACRO_CONFIG_INT(ClOwnSpooferVersion, cheat_ownspoofer_version, 20010, 0, 99999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Version number")
-MACRO_CONFIG_INT(ClOwnSpooferFakeInfo, cheat_ownspoofer_fakeinfo, 6, 1, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fake start info")
+MACRO_CONFIG_INT(ClOwnSpooferVersion, cheat_ownspoofer_version, 20010, 0, 999999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Version number")
+MACRO_CONFIG_INT(ClOwnSpooferFakeInfo, cheat_ownspoofer_fakeinfo, 6, 1, 7, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fake start info")
 MACRO_CONFIG_STR(ClOwnSpooferFakeInfoStr, cheat_ownspoofer_fakeinfostr, 128, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fake start info string")
 
 MACRO_CONFIG_INT(ClAutoDropMoney, cheat_dropmoney, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto drop f-ddrace money")

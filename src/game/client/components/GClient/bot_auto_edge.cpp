@@ -10,84 +10,132 @@
 
 #include <game/collision.h>
 #include <game/client/gameclient.h>
-#include <engine/keys.h>
 #include <engine/input.h>
+
+bool CControls::EdgeInFreeze(vec2 Position)
+{
+	return Collision()->GetAnyTile(Position.x * 32.0f, Position.y * 32.0f) == TILE_FREEZE || Collision()->GetAnyTile(Position.x * 32.0f, Position.y * 32.0f) == TILE_DFREEZE;
+}
+
+bool CControls::EdgeFree(vec2 Position)
+{
+	return !(Collision()->IsSolid(Position.x * 32.0f, Position.y * 32.0f) || EdgeInFreeze(Position));
+}
 
 vec2 CControls::GetEdge()
 {	
-	vec2 MyPos = GameClient()->m_LocalCharacterPos;
-	std::vector<vec2> FinalEdgePos;
+	const vec2 MyPos = GameClient()->m_PredictedChar.m_Pos;
 	
-	int Range = g_Config.m_ClAutoEdgeDistance;
-	int mx = (int)MyPos.x + Range;
-	int my = (int)MyPos.y + Range;
+	int Range = 1000;
+	const int mx = (int)MyPos.x + Range;
+	const int my = (int)MyPos.y + Range;
 	
-	int ox = (int)MyPos.x - Range;
-	int oy = (int)MyPos.y - Range;
+	const int ox = (int)MyPos.x - Range;
+	const int oy = (int)MyPos.y - Range;
 	
-	int unsignedIndex = Collision()->GetPureMapIndex(ox, oy);
-	int Index = Collision()->GetPureMapIndex(mx, my);
+	const int unsignedIndex = Collision()->GetPureMapIndex(ox, oy);
+	const int Index = Collision()->GetPureMapIndex(mx, my);
+
+	struct Edge
+	{
+		float Distance;
+		int TileIndex;
+
+		vec2 Position;
+		
+		bool Left;
+		bool Right;
+
+		int Direction; // -1 - Left, 1 - Right
+
+		Edge()
+		{
+			this->TileIndex = -1;
+			this->Distance = 0.0f;
+
+			this->Position = vec2(0, 0);
+
+			this->Left = false;
+			this->Right = false;
+
+			this->Direction = 0;
+		}
+
+	};
+	std::vector<Edge> Edges;
 	
 	for(int i = unsignedIndex; i <= Index; i++)
 	{
-		vec2 TilePos = Collision()->GetPos(i);
+		const vec2 TilePos = Collision()->GetPos(i) / 32.0f;
+		Edge TileEdge;
 		
-		if(TilePos.y < MyPos.y)
-			continue;
-		
-		if(!Collision()->IsSolid(TilePos.x, TilePos.y))
-			continue;
-		
-		vec2 LeftPos = vec2(0, 0);
-		vec2 RightPos = vec2(0, 0);
-		
-		//bool CanMoveLeft = Collision()->IntersectLine(GameClient()->m_PredictedChar.m_Pos, vec2(TilePos.x - 28.0f, TilePos.y - 32.0f), nullptr, nullptr) == 0;
-		//bool CanMoveRight = Collision()->IntersectLine(GameClient()->m_PredictedChar.m_Pos, vec2(TilePos.x + 28.0f, TilePos.y - 32.0f), nullptr, nullptr) == 0;
-
-		bool CantUp = Collision()->IsSolid(round_to_int(TilePos.x), round_to_int(TilePos.y - 32.0f));
-		if(CantUp)
+		if(!Collision()->IsSolid(TilePos.x * 32.0f, TilePos.y * 32.0f))
 			continue;
 
-		bool LeftFreezed = IsFreeze(TilePos.x - 28.f, TilePos.y - 32.f) || Collision()->IsSolid(round_to_int(TilePos.x - 28.f), round_to_int(TilePos.y - 32.f)) || Collision()->IsSolid(round_to_int(TilePos.x - 32.f), round_to_int(TilePos.y));
-		bool RightFreezed = IsFreeze(TilePos.x + 28.f, TilePos.y - 32.f) || Collision()->IsSolid(round_to_int(TilePos.x + 28.f), round_to_int(TilePos.y - 32.f)) || Collision()->IsSolid(round_to_int(TilePos.x + 32.f), round_to_int(TilePos.y));
-
-		if(LeftFreezed && RightFreezed)
+		if(TilePos.y < MyPos.y / 32.0f)
 			continue;
 
-		bool IntersectLeft = Collision()->IntersectLine(vec2(TilePos.x - 21.f, TilePos.y - 32.f), MyPos, nullptr, nullptr) > 0 || Collision()->IntersectFreeze(vec2(TilePos.x - 21.f, TilePos.y - 32.f), MyPos, nullptr, nullptr) > 0;
-		bool IntersectRight = Collision()->IntersectLine(vec2(TilePos.x + 21.f, TilePos.y - 32.f), MyPos, nullptr, nullptr) > 0 || Collision()->IntersectFreeze(vec2(TilePos.x + 21.f, TilePos.y - 32.f), MyPos, nullptr, nullptr) > 0;
-		
-		if(!LeftFreezed && !IntersectLeft)
-			LeftPos = vec2(TilePos.x - 21.f, TilePos.y - 32.f);
-		
-		if(!RightFreezed && !IntersectRight)
-			RightPos = vec2(TilePos.x + 21.f, TilePos.y - 32.f);
-		
-		float LeftDistance = distance(MyPos, LeftPos);	
-		float RightDistance = distance(MyPos, RightPos);
+		//check tile up this tile
+		if(Collision()->IsSolid(TilePos.x * 32.0f, (TilePos.y - 1.0f) * 32.0f))
+			continue;
 
-		if(LeftDistance < RightDistance)
+		bool LeftEdge = false;
+		bool RightEdge = false;
+
+		const vec2 LeftEdgePosition = TilePos + vec2(-0.75f, -1.0f);
+		const vec2 RightEdgePosition = TilePos + vec2(0.75f, -1.0f);
+
+		if(EdgeFree(LeftEdgePosition) && !Collision()->IsSolid((TilePos.x - 1.0f) * 32.0f, TilePos.y * 32.0f) && !Collision()->IntersectLine(MyPos, LeftEdgePosition * 32.0f, nullptr, nullptr))
+			LeftEdge = true;
+
+		if(EdgeFree(RightEdgePosition) && !Collision()->IsSolid((TilePos.x + 1.0f) * 32.0f, TilePos.y * 32.0f) && !Collision()->IntersectLine(MyPos, RightEdgePosition * 32.0f, nullptr, nullptr))
+			RightEdge = true;
+
+		if(!LeftEdge && !RightEdge)
+			continue;
+		
+		TileEdge.Left = LeftEdge;
+		TileEdge.Right = RightEdge;
+		TileEdge.TileIndex = i;
+		
+		const float LeftDistance = distance(MyPos, LeftEdgePosition * 32.0f);
+		const float RightDistance = distance(MyPos, RightEdgePosition * 32.0f);
+
+		if(RightEdge && !LeftEdge)
 		{
-			FinalEdgePos.push_back(LeftPos);
+			TileEdge.Direction = 1;
+			TileEdge.Position = RightEdgePosition * 32.0f;
+			TileEdge.Distance = RightDistance;
 		}
-		else if(LeftDistance > RightDistance)
+		else if(LeftEdge && !RightEdge)
 		{
-			FinalEdgePos.push_back(RightPos);
+			TileEdge.Direction = -1;
+			TileEdge.Position = LeftEdgePosition * 32.0f;
+			TileEdge.Distance = LeftDistance;
 		}
+		else if(LeftEdge && RightEdge)
+		{
+			if(LeftDistance < RightDistance)
+			{
+				TileEdge.Direction = 1;
+				TileEdge.Position = RightEdgePosition * 32.0f;
+				TileEdge.Distance = RightDistance;
+			}
+			else
+			{
+				TileEdge.Direction = -1;
+				TileEdge.Position = LeftEdgePosition * 32.0f;
+				TileEdge.Distance = LeftDistance;
+			}
+		}
+		Edges.push_back(TileEdge);
 		
 	}
-	vec2 BestEdge = vec2(0,0);
-	for(int i = 0; i < FinalEdgePos.size(); i++)
-	{
-		if(distance(MyPos, FinalEdgePos[i]) < Range)
-		{
-			Range = distance(MyPos, FinalEdgePos[i]);
-			BestEdge = FinalEdgePos[i];
-		}
-	}
+	std::sort(Edges.begin(), Edges.end(), [this](const Edge &a, const Edge &b){
+		return a.Distance < b.Distance;
+	});
 
-
-	return BestEdge; 
+	return Edges[0].TileIndex == -1 ? vec2(0, 0) : Edges[0].Position; 
 }
 
 void CControls::AutoEdge()
@@ -95,39 +143,23 @@ void CControls::AutoEdge()
 	if(!g_Config.m_ClAutoEdge)
 		return;
 	
-	vec2 MovePos = GetEdge();
-	EdgeDebug = MovePos;
+	const vec2 MovePos = GetEdge();
+	m_EdgeDebug = MovePos;
 	if(MovePos != vec2(0,0))
 	{
-		static bool NeedStop = false;
-
-		int Velx = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_Vel.x;
-		int Direction = m_aInputData[g_Config.m_ClDummy].m_Direction;					
+		const vec2 Pos = GameClient()->m_PredictedChar.m_Pos;
+		const vec2 Vel = GameClient()->m_PredictedChar.m_Vel;
+		const vec2 PredictedPos = Pos + Vel;
 		
-		if(std::abs(GameClient()->m_PredictedChar.m_Pos.x - MovePos.x) <= 8)
-			NeedStop = true;
-		
-		if(NeedStop)
+		if((int)std::abs(MovePos.x - PredictedPos.x) <= 3)
 		{
-			if(std::abs(Velx) > 0)
-			{
-				m_aInputData[g_Config.m_ClDummy].m_Direction = -std::clamp((int)Velx, -1, 1);
-			}
-			else
-			{
-				NeedStop = false;
-			}
+			m_aInputData[g_Config.m_ClDummy].m_Direction = -std::clamp<int>(static_cast<int>(Vel.x), -1, 1);
 		}
-		else
-		{
-			if(MovePos.x > GameClient()->m_PredictedChar.m_Pos.x)
-				m_aInputData[g_Config.m_ClDummy].m_Direction = 1;
 
-			if(MovePos.x < GameClient()->m_PredictedChar.m_Pos.x)
-				m_aInputData[g_Config.m_ClDummy].m_Direction = -1;
-		}
+		else if(MovePos.x > PredictedPos.x)
+			m_aInputData[g_Config.m_ClDummy].m_Direction = 1;
+
+		else if(MovePos.x < PredictedPos.x)
+			m_aInputData[g_Config.m_ClDummy].m_Direction = -1;
 	}
-	
-	
-	
 }

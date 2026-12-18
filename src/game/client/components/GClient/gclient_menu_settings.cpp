@@ -1836,7 +1836,7 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		
 		Left.HSplitTop(2.5f, nullptr, &Left);
 		static std::vector<const char *> s_RainbowDropDownNames;
-		s_RainbowDropDownNames = { "TClient", "Rushie Client", "Best Client", "StormA Client", "Entity Client", "ChillerBot-ux", "Own" };
+		s_RainbowDropDownNames = { "TClient", "Rushie Client", "Best Client", "Cactus Client", "StormA Client", "Entity Client", "ChillerBot-ux", "Own" };
 		static CUi::SDropDownState s_RainbowDropDownState;
 		static CScrollRegion s_RainbowDropDownScrollRegion;
 		s_RainbowDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_RainbowDropDownScrollRegion;
@@ -1852,12 +1852,11 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 
 		if(g_Config.m_ClSpooferMode == OWN_SPOOFER)
 		{
-
 			static int PresetConfig = TCLIENT_SPOOFER;
 
 			Left.HSplitTop(2.5f, nullptr, &Left);
 			static std::vector<const char *> s_PresetDropDownNames;
-			s_PresetDropDownNames = { "Preset: TClient", "Preset: Rushie Client", "Preset: Best Client", "Preset: StormA Client", "Preset: Entity Client", "Preset: ChillerBot-ux" };
+			s_PresetDropDownNames = { "Preset: TClient", "Preset: Rushie Client", "Preset: Best Client", "Preset: Cactus Client", "Preset: StormA Client", "Preset: Entity Client", "Preset: ChillerBot-ux" };
 			static CUi::SDropDownState s_PresetDropDownState;
 			static CScrollRegion s_PresetDropDownScrollRegion;
 			s_PresetDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_PresetDropDownScrollRegion;
@@ -1903,6 +1902,13 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 						g_Config.m_ClOwnSpooferFakeInfo = BESTCLIENT_SPOOFER;
 						str_copy(g_Config.m_ClOwnSpooferFakeInfoStr, BCLIENT_BUILD_DATE);	
 						break; } // BestClient
+
+					case CACTUS_SPOOFER: {
+						str_copy(g_Config.m_ClOwnSpooferDDNetStr, CACTUS_DDNET_STR);
+						g_Config.m_ClOwnSpooferVersion = 20011;
+						g_Config.m_ClOwnSpooferFakeInfo = CACTUS_SPOOFER;
+						str_copy(g_Config.m_ClOwnSpooferFakeInfoStr, CACTUS_BUILD_DATE);
+						break; } // Cactus Client
 						
 					case CHILLERBOTUX_SPOOFER: { 
 						str_copy(g_Config.m_ClOwnSpooferDDNetStr, CHILLERBOT_DDNET_STR);
@@ -1933,7 +1939,7 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 
 			Left.HSplitTop(2.5f, nullptr, &Left);
 			static std::vector<const char *> s_RainbowDropDownNames;
-			s_RainbowDropDownNames = { "TClient", "Rushie Client", "Best Client", "StormA Client", "Entity Client", "ChillerBot-ux", "Off" };
+			s_RainbowDropDownNames = { "TClient", "Rushie Client", "Best Client", "Cactus Client", "StormA Client", "Entity Client", "ChillerBot-ux", "Off" };
 			static CUi::SDropDownState s_RainbowDropDownState;
 			static CScrollRegion s_RainbowDropDownScrollRegion;
 			s_RainbowDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_RainbowDropDownScrollRegion;

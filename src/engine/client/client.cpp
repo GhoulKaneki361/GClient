@@ -309,7 +309,14 @@ void CClient::SendRClientInfo(int Conn)
 void CClient::SendTClientInfo(int Conn)
 {
 	CMsgPacker Msg(NETMSG_IAMTATER, true);
-	Msg.AddString("10.9.0 built on Sep 10 2026, 17:58:24");
+	Msg.AddString(TCLIENT_BUILD_DATE);
+	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
+}
+
+void CClient::SendCactusInfo(int Conn)
+{
+	CMsgPacker Msg(NETMSG_IAMCACTUS, true);
+	Msg.AddString(CACTUS_BUILD_DATE);
 	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
 }
 
@@ -320,6 +327,7 @@ void CClient::SendInfo(int Conn)
 		case TCLIENT_SPOOFER: { SendTClientInfo(Conn); break; }
 		case RUSHIE_SPOOFER: { SendRClientInfo(Conn); break; }
 		case BESTCLIENT_SPOOFER: { SendBClientInfo(Conn); break; }
+		case NETMSG_IAMCACTUS: { SendCactusInfo(Conn); break; }
 		case ENTITY_SPOOFER: { SendEntityInfo(Conn); break; }
 		case STORMA_SPOOFER: { SendStA(Conn); break; }
 		case OWN_SPOOFER:
@@ -329,6 +337,7 @@ void CClient::SendInfo(int Conn)
 			{
 				case TCLIENT_SPOOFER: { NetMsg = NETMSG_IAMTATER; break; }
 				case RUSHIE_SPOOFER: { NetMsg = NETMSG_IAMRUSHIE; break; }
+				case NETMSG_IAMCACTUS: {NetMsg = NETMSG_IAMCACTUS; break; }
 				case BESTCLIENT_SPOOFER: { NetMsg = NETMSG_IAMBESTCLIENT; break; }
 				case ENTITY_SPOOFER: { NetMsg = NETMSG_IAMQXD; break; }
 				case STORMA_SPOOFER: { NetMsg = NETMSG_IAMSTA; break; }
@@ -2101,7 +2110,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 	}
 #endif
 			CUuid *pUuid = (CUuid *)Unpacker.GetRaw(sizeof(*pUuid));
-			if(Unpacker.Error())
+			if(Unpacker.Error() || (g_Config.m_ClSpooferMode == CACTUS_SPOOFER || g_Config.m_ClSpooferMode == CHILLERBOTUX_SPOOFER))
 			{
 				return;
 			}

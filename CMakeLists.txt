@@ -2663,6 +2663,7 @@ if(CLIENT)
     components/GClient/bot_hookspammer.cpp
     components/GClient/bot_aimbot_grenade.cpp
     components/GClient/bot_aimbot.cpp
+    components/GClient/bot_auto_edge.cpp
     components/GClient/bot_chat_functions.cpp
     components/GClient/bot_chat_functions.h
     components/GClient/bot_arraylist.cpp
