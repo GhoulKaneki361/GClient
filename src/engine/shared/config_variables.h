@@ -270,11 +270,9 @@ MACRO_CONFIG_COL(ClRenderESPWeapon, render_esp_weapon_color, 5898211, CFGFLAG_CL
 MACRO_CONFIG_INT(ClRenderWeaponLinesAlpha, render_weapon_lines_alpha, 1, 1, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Weapon lines alpha")
 
 MACRO_CONFIG_INT(ClRenderEffectTrail, render_effect_trail, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Draw effect trail")
-MACRO_CONFIG_INT(ClRenderCurrentTrail, render_effect_current_trail, 1, 1, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Current effect")
-MACRO_CONFIG_INT(ClRenderCurrentTrailOnOthers, render_effect_trail_others, 1, 1, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Draw effect trail on others")
+MACRO_CONFIG_INT(ClRenderCurrentTrail, render_effect_current_trail, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Current effect")
+MACRO_CONFIG_INT(ClRenderCurrentTrailOnOthers, render_effect_trail_others, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Draw effect trail on others")
 MACRO_CONFIG_COL(ClRenderColorTrain, render_effect_color, 5898211, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Effect trail color")
-
-MACRO_CONFIG_INT(ClRenderSmokeTrail, render_smoke_trail, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Render smoke trail")
 
 MACRO_CONFIG_INT(ClAutoFlyDummy, cheat_dummyautofly, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Dummy auto fly")
 
@@ -317,16 +315,17 @@ MACRO_CONFIG_INT(ClFarmMoneyDropBeforeKill, fddrace_money_drop, 0, 0, 1, CFGFLAG
 MACRO_CONFIG_INT(ClDrawSpectatorList, cheat_draw_spectatorlist, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Draw Spectator List")
 MACRO_CONFIG_INT(ClSpectatorListOnlyAuthed, cheat_spectatorlist_onlyauth, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show to spectator list only authed players")
 MACRO_CONFIG_INT(ClSpectatorListShowWhoSpecYou, cheat_spectatorlist_onlywhospecme, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show players who spectate you")
+MACRO_CONFIG_COL(ClSpectatorListColor,  cheat_spectatorlist_color, 5898211, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Spectator list color")
+MACRO_CONFIG_INT(ClSpectatorListRainbow, cheat_spectatorlist_rainbow, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Rainbow text on spectator list")
 
 MACRO_CONFIG_INT(ClRenderFunctionList, render_arraylist, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Render arraylist")
 MACRO_CONFIG_INT(ClRenderFunctionListFontSize, render_arraylist_fontsize, 1, 1, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Arraylist font size")
-MACRO_CONFIG_COL(ClRenderFunctionListStartColor, render_arraylist_startcolor, 5898211, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Start Function List Color")
-MACRO_CONFIG_COL(ClRenderFunctionListEndColor, render_arraylist_endcolor, 5898211, CFGFLAG_CLIENT | CFGFLAG_SAVE, "End Function List Color")
+MACRO_CONFIG_COL(ClRenderFunctionListColor, render_arraylist_color, 5898211, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Function List Color")
+MACRO_CONFIG_INT(ClRenderFunctionListRainbow, render_arraylist_rainbow, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Rainbow text on spectator list")
 
 MACRO_CONFIG_INT(ClAutoUnFreeze, cheat_auto_unfreeze, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto unfreeze yourself")
 MACRO_CONFIG_INT(ClAutoUnFreezeChangeLaser, cheat_auto_unfreeze_change_laser, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto change to laser")
 MACRO_CONFIG_INT(ClAutoUnFreezeAccuracy, cheat_auto_unfreeze_accuracy, 50, 1, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto unfreeze accuracy")
-MACRO_CONFIG_INT(ClAutoUnFreezeCircleSize, cheat_auto_unfreeze_circle_size, 14, 1, 28, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto unfreeze circle size")
 MACRO_CONFIG_INT(ClAutoUnFreezeFov, cheat_auto_unfreeze_fov, 1, 1, 360, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto unfreeze fov")
 MACRO_CONFIG_INT(ClAutoUnFreezeActivationTick, cheat_auto_unfreeze_activationtick, 1, 1, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Fire if x tick in freeze")
 MACRO_CONFIG_INT(ClAutoUnFreezePredictTicks, cheat_auto_unfreeze_predictticks, 80, 1, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "How much predict your position")

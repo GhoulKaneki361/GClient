@@ -8,17 +8,19 @@
 
 #define MAX_CHECKWAY_TICKS 50
 
-int CControls::AvoidFreezeCheckWays(int Ticks)
+int CControls::AvoidFreezeCheckWays(int Ticks, CNetObj_PlayerInput *m_Input)
 {
 	if(Ticks > MAX_CHECKWAY_TICKS)
 		return 0;
 
 	CCharacterCore m_Core = GameClient()->m_PredictedChar;
-	m_Core.m_Input.m_Direction = -1;
+	if(m_Input)
+		m_Core.m_Input = *m_Input;
 
 	std::vector<CCharacterCore> m_Left(Ticks);
 	std::vector<CCharacterCore> m_Right(Ticks);
 
+	m_Core.m_Input.m_Direction = -1;
 	PredictPosition(GameClient()->m_Snap.m_LocalClientId, Ticks, m_Core, m_Left.data());
 
 	m_Core.m_Input.m_Direction = 1;
@@ -50,7 +52,11 @@ int CControls::AvoidFreezeCheckWays(int Ticks)
 
 	if((Left.AliveTicks == Right.AliveTicks) && (Left.AliveTicks != 0 && Right.AliveTicks != 0))
 		return AvoidFreezeCheckWays(Ticks * 2);
-	return Left.AliveTicks > Right.AliveTicks ? Left.Direction : Right.Direction;
+
+	else
+	{
+		return Left.AliveTicks > Right.AliveTicks ? Left.Direction : Right.Direction;
+	}
 }
 
 int CControls::AvoidFreezeCheckTicks(int FreezeTick, int Direction, std::vector<CCharacterCore> &m_CoreArray)
@@ -99,7 +105,7 @@ void CControls::AvoidFreeze()
 		std::vector<CCharacterCore> TeeArray(MaxPredTicks);
 		PredictPosition(GameClient()->m_Snap.m_LocalClientId, TeeArray.size(), TeeArray.data());
 		int FreezeTick = -1;
-		for(int i = 0; i < TeeArray.size(); i++)
+		for(int i = 0; i < PredictTicks; i++)
 		{
 			if(TeeArray[i].m_FreezeEnd != 0)
 			{

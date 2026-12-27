@@ -46,6 +46,8 @@ class CPathfinderAstar : public CComponent
         void OnUpdate() override;
         void OnRender() override;
 
+        bool PathEmpty() const { return used_path.empty(); }
+
         void astar_pathfinder();
         bool is_destination(int x, int y, int ex, int ey) ;
         bool is_valid(float x, float y);

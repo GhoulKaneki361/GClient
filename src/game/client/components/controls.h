@@ -101,7 +101,7 @@ public:
 	std::vector<IGraphics::CLineItem> GetProjectileLines(vec2 Pos, vec2 Dir, int Weapon);
 	std::vector<IGraphics::CLineItem> GetProjectileLines(CProjectile *pPrg, int Weapon);
 	vec2 GetGrenadeSaveVec();
-	void PredictExplosion(vec2 Pos, vec2 Direction, int Max, CCharacterCore *Array);
+	void PredictExplosion(vec2 Pos, vec2 Direction, int Max, CGameWorld *GameWorld, float GrenadeLifetime, CCharacterCore *Array);
 	void GrenadeSave();
 
 	//bot_aimbot_grenade.cpp
@@ -114,7 +114,7 @@ public:
 
 	//bot_avoidfreeze.cpp
 	void AvoidFreeze();
-	int AvoidFreezeCheckWays(int Ticks);
+	int AvoidFreezeCheckWays(int Ticks, CNetObj_PlayerInput *m_Input = nullptr);
 	int AvoidFreezeCheckTicks(int FreezeTick, int Direction, std::vector<CCharacterCore> &m_CoreArray);
 
 	//bot_auto_edge.cpp
@@ -144,6 +144,7 @@ public:
 	//bot_fng.cpp
 	int GetEnemyID();
 	void TriggerBot();
+	int IntersectCharacter(vec2 StartPos, vec2 NewPos, vec2 &NewPos2, int OwnId);
 	bool CheckCollisionForLines(std::vector<IGraphics::CLineItem> Lines, int &bounces, int &ImpactTick, std::vector<CCharacterCore> &Char, int PredTicks, float *dist = nullptr);
 	vec2 GetWallshotPos(float Accuracy, int TargetID);
 	void FngAutoFire();

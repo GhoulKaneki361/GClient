@@ -23,7 +23,9 @@ class CDummyAutoUnfreeze : public CComponent
     public:
         int Sizeof() const override { return sizeof(*this); }
 
-        void OnUpdate() override;
+        bool IntersectCharacter(vec2 &m_Pos, vec2 &m_From, float &m_Energy, int &m_Bounces, vec2 From, vec2 To, int ID = -1);
+        std::vector<IGraphics::CLineItem> GetLaserLines(vec2 StartPos, vec2 HeadVector, float DistanceTravel);
+        void DummyAutoUnfreeze();
 
 };
 

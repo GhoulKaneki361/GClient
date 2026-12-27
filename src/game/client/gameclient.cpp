@@ -50,6 +50,10 @@
 #include "components/GClient/bot_tas.h"
 #include "components/GClient/bot_tas_render_spawn.h"
 #include "components/GClient/bot_render.h"
+#include "components/GClient/bot_trail.h"
+#include "components/GClient/gclient_rainbow.h"
+#include "components/GClient/bot_pathfinder_astar.h"
+#include "components/GClient/bot_spectatorlist.h"
 #include "components/GClient/bot_dummy_autounfreeze.h"
 #include "components/GClient/bot_chat_functions.h"
 #include "components/GClient/silent_spec.h"
@@ -181,13 +185,16 @@ void CGameClient::OnConsoleInit()
 					      &m_MapLayersBackground, // first to render
 					      &m_Particles.m_RenderTrail,
 					      &m_Particles.m_RenderTrailExtra,
+						  &m_Rainbow,
 					      &m_Items,
 						  &m_AutoUnfreeze,
+						  &m_Pathfinder,
 						  &m_DummyAutoUnfreeze,
 						  &m_ChatFunctions,
 						  &m_FakeAim,
 						  &m_EmoteSpammer,
 					      &m_Ghost,
+						  &m_TeeTrail,
 						  &m_TasRecorderRender,
 						  &m_GClientRender,
 					      &m_Players,
@@ -198,6 +205,7 @@ void CGameClient::OnConsoleInit()
 					      &m_Particles.m_RenderGeneral,
 					      &m_FreezeBars,
 					      &m_DamageInd,
+						  &m_SpectatorList,
 					      &m_Hud,
 					      &m_Spectator,
 					      &m_Emoticon,
@@ -588,6 +596,9 @@ void CGameClient::OnDummySwap()
 	m_DummyInput = m_Controls.m_aInputData[!g_Config.m_ClDummy];
 	m_Controls.m_aInputData[g_Config.m_ClDummy].m_Fire = PrevDummyFire;
 	m_IsDummySwapping = 1;
+	
+	if(m_TasRecorder.IsInWorld())
+		DummyResetInput();
 }
 
 int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
@@ -638,12 +649,11 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 			m_DummyInput.m_WantedWeapon = WEAPON_HAMMER + 1;
 		}
 
+		if(m_TasRecorder.IsInWorld())
+			m_LocalCharacterPos = m_TasRecorder.GetWorldPos();
 		const vec2 Dir = m_LocalCharacterPos - m_aClients[m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos;
 		m_HammerInput.m_TargetX = (int)Dir.x;
 		m_HammerInput.m_TargetY = (int)Dir.y;
-
-		if(m_TasRecorder.IsInWorld())
-			m_DummyInput = m_HammerInput;
 
 		mem_copy(pData, &m_HammerInput, sizeof(m_HammerInput));
 		return sizeof(m_HammerInput);

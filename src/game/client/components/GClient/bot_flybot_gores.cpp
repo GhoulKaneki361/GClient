@@ -118,9 +118,4 @@ void CControls::Flybot_Gores()
     }
     else
         m_aInputData[g_Config.m_ClDummy].m_Hook = 0;
-
-
-
-
-
 }

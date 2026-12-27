@@ -2670,6 +2670,8 @@ if(CLIENT)
     components/GClient/bot_flybot_gores.cpp
     components/GClient/bot_jetride.cpp
     components/GClient/bot_arraylist.h
+    components/GClient/bot_spectatorlist.cpp
+    components/GClient/bot_spectatorlist.h
     components/GClient/bot_grenade_save.cpp
     components/GClient/bot_fakeaim.cpp
     components/GClient/bot_fakeaim.h
@@ -2681,6 +2683,8 @@ if(CLIENT)
     components/GClient/bot_tas.h
     components/GClient/bot_tas_render_spawn.cpp
     components/GClient/bot_tas_render_spawn.h
+    components/GClient/bot_pathfinder_astar.cpp
+    components/GClient/bot_pathfinder_astar.h
     components/GClient/bot_emotespammer.cpp
     components/GClient/bot_emotespammer.h
     components/GClient/bot_dummy_autounfreeze.cpp
@@ -2689,6 +2693,10 @@ if(CLIENT)
     components/GClient/bot_auto_aled.cpp
     components/GClient/bot_hookbot.cpp
     components/GClient/bot_to_tile.cpp
+    components/GClient/bot_trail.cpp
+    components/GClient/bot_trail.h
+    components/GClient/gclient_rainbow.cpp
+    components/GClient/gclient_rainbow.h
     components/GClient/silent_spec.cpp
     components/GClient/silent_spec.h
     components/TClient/bindwheel.cpp

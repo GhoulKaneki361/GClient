@@ -57,9 +57,6 @@ void CTasRecorder::OnInit()
 
 	m_LastTickTime = 0;
 	m_RecordAccumulator = 0.0f;
-
-    //m_TasWorld.CopyWorld(&GameClient()->m_PredictedWorld);
-
 }
 
 void CTasRecorder::OnConsoleInit()
@@ -141,12 +138,12 @@ void CTasRecorder::ConTasPause(IConsole::IResult *pResult, void *pUserData)
 void CTasRecorder::CreateNewWorld()
 {
 	m_TasWorld = std::make_unique<CGameWorld>();
-    m_TasWorld->CopyWorld(&GameClient()->m_PredictedWorld);
+	CopyFromWorld(&GameClient()->m_PredictedWorld);
 	m_TasWorld->Switchers() = GameClient()->PredSwitchers();
 	m_TasWorld->m_PredictedEvents.clear();
 
-	m_LocalIds[0] = GameClient()->m_aLocalIds[0];
-	m_LocalIds[1] = GameClient()->m_aLocalIds[1];
+	m_LocalIds[0] = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
+	m_LocalIds[1] = GameClient()->m_aLocalIds[!g_Config.m_ClDummy];
 
 	if(!g_Config.m_ClTasPredictPlayers)
 	{
@@ -169,21 +166,38 @@ void CTasRecorder::CreateNewWorld()
 
 	if(g_Config.m_ClTasDummyEnable && Client()->DummyConnected())
 	{
-		m_LocalDummyTasCharacter= m_TasWorld->GetCharacterById(m_LocalIds[1]);
-		m_LocalDummyTasCharacter->m_PredictTiles = true;
+		m_LocalDummyTasCharacter = m_TasWorld->GetCharacterById(m_LocalIds[1]);
+ 		m_LocalDummyTasCharacter->m_PredictTiles = true;
 	}
 	else if(g_Config.m_ClTasDummyEnable)
 	{
 		g_Config.m_ClTasDummyEnable = 0;
 	}
 
-	m_TasArray.push_back(m_TasWorld->Copy());
+	PushWorldToArray();
 
     UpdateRenderInfo(true);
     
     GameClient()->m_Controls.m_aSavedData[g_Config.m_ClDummy] = GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy];
     m_InWorld = true;
     
+}
+
+void CTasRecorder::PushWorldToArray()
+{
+	auto World = std::make_unique<CGameWorld>();
+	World->CopyWorld(m_TasWorld.get());
+	m_TasArray.push_back(std::move(World));
+}
+
+void CTasRecorder::CopyFromWorld(CGameWorld* pFrom) const
+{
+	if(!m_TasWorld)
+		return;
+
+	m_TasWorld->CopyWorld(pFrom);
+	m_TasWorld->m_pChild = nullptr;
+	m_TasWorld->m_pParent = nullptr;
 }
 
 void CTasRecorder::DeleteTasWorld()
@@ -194,10 +208,6 @@ void CTasRecorder::DeleteTasWorld()
 	m_LocalIds[0] = -1;
 	m_LocalIds[1] = -1;
 
-    for(int i = 0; i < m_TasArray.size(); i++)
-	{
-		m_TasArray[i].reset();
-	}
 	m_TasArray.clear();
 
 	if(m_TasWorld)
@@ -212,7 +222,6 @@ void CTasRecorder::DeleteTasWorld()
 void CTasRecorder::CheckFolder()
 {
     std::filesystem::path Path = "Records";
-
     if(!(std::filesystem::exists(Path) && std::filesystem::is_directory(Path)))
         std::filesystem::create_directory("Records");
 }
@@ -420,10 +429,7 @@ void CTasRecorder::StopRecordWithoutSave()
     m_Recording = false;
     m_StartTick = 0;
 	GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy] = GameClient()->m_Controls.m_aSavedData[g_Config.m_ClDummy];
-	//SaveToFile();
-	//RefreshRender();
 	DeleteTasWorld();
-    //log_info("TAS", "Stopped TAS record");
 
 	GameClient()->Echo("TAS: Stopped TAS record");
 }
@@ -443,7 +449,6 @@ void CTasRecorder::StartPlayback()
         m_OldMargin = g_Config.m_ClPredictionMargin;
 		switch(g_Config.m_ClTasAutoMarginMode)
 		{
-			case 0: { break; };
 			case 1: { g_Config.m_ClPredictionMargin = Client()->GetPredictionTime(); } break;
 			case 2: { g_Config.m_ClPredictionMargin = g_Config.m_ClTasAutoMarginCustomValue; } break;
 		}
@@ -495,7 +500,7 @@ void CTasRecorder::RestartTAS()
 	if(m_TasArray.size() > 1)
 		RemoveTick(m_TasArray.size() - 1);
 
-	m_TasWorld->CopyWorld(m_TasArray.back().get());
+	CopyFromWorld(m_TasArray.back().get());
 	m_LocalTasCharacter = GetCharacter();
 	UpdateDummy();
 }
@@ -588,7 +593,7 @@ void CTasRecorder::RemoveTick(int Ticks)
         m_TasArray.pop_back();
 	}
 
-	m_TasWorld->CopyWorld(m_TasArray.back().get());
+	CopyFromWorld(m_TasArray.back().get());
 	m_LocalTasCharacter = GetCharacter();
 	UpdateDummy();
 
@@ -629,10 +634,10 @@ void CTasRecorder::ForwardTick(int Ticks)
 		m_LocalTasCharacter = GetCharacter();
 		UpdateDummy();
 
-		m_TasArray.push_back(m_TasWorld->Copy());
+		PushWorldToArray();
 	}
 
-	m_TasWorld->CopyWorld(m_TasArray.back().get());
+	CopyFromWorld(m_TasArray.back().get());
 	m_LocalTasCharacter = GetCharacter();
 	UpdateDummy();
 
@@ -653,10 +658,10 @@ void CTasRecorder::ForwardTick(int Ticks)
 void CTasRecorder::HandlePause(CNetObj_PlayerInput *pInput)
 {
 
-	bool Direction = (pInput->m_Direction != 0) && (m_PauseInput.m_Direction == 0);
-	bool Jump = (pInput->m_Jump != 0) && (m_PauseInput.m_Jump == 0);
-	bool Hook = (pInput->m_Hook != 0) && (m_PauseInput.m_Hook == 0);
-	bool Fire = ((pInput->m_Fire&1) == 1) && ((m_PauseInput.m_Fire&1) == 0);
+	const bool Direction = (pInput->m_Direction != 0) && (m_PauseInput.m_Direction == 0);
+	const bool Jump = (pInput->m_Jump != 0) && (m_PauseInput.m_Jump == 0);
+	const bool Hook = (pInput->m_Hook != 0) && (m_PauseInput.m_Hook == 0);
+	const bool Fire = ((pInput->m_Fire & 1) == 1) && ((m_PauseInput.m_Fire & 1) == 0);
 
 	if(Direction || Jump || Hook || Fire)
 	{
@@ -712,14 +717,14 @@ void CTasRecorder::DoWorldTick(CNetObj_PlayerInput *pInput, bool Paused)
 				}
 			}
 
-			m_TasArray.push_back(m_TasWorld->Copy());
+			PushWorldToArray();
 			if(UnFreezeId != -1)
 				ForwardTick(UnFreezeId - 3);
 
 		}
 		else
 		{
-			m_TasArray.push_back(m_TasWorld->Copy());
+			PushWorldToArray();
 		}
 	}
 
@@ -832,9 +837,9 @@ vec2 CTasRecorder::GetIntraPos()
 	if(!m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_Active)
 		return vec2(0, 0);
 
-	float Intra = PreviewIntra();
-	vec2 Cur = vec2(m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_X, m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_Y);
-	vec2 Prev = vec2(m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_X, m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_Y);
+	const float Intra = PreviewIntra();
+	const vec2 Cur = vec2(m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_X, m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderCur.m_Y);
+	const vec2 Prev = vec2(m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_X, m_PlayersRenderData[m_LocalIds[g_Config.m_ClDummy]].m_TasRenderPrev.m_Y);
 	return mix(Prev, Cur, Intra);
 }
 
@@ -843,9 +848,9 @@ vec2 CTasRecorder::GetIntraPos(int ID)
 	if(!m_PlayersRenderData[ID].m_Active)
 		return vec2(0, 0);
 
-	float Intra = PreviewIntra();
-	vec2 Cur = vec2(m_PlayersRenderData[ID].m_TasRenderCur.m_X, m_PlayersRenderData[ID].m_TasRenderCur.m_Y);
-	vec2 Prev = vec2(m_PlayersRenderData[ID].m_TasRenderPrev.m_X, m_PlayersRenderData[ID].m_TasRenderPrev.m_Y);
+	const float Intra = PreviewIntra();
+	const vec2 Cur = vec2(m_PlayersRenderData[ID].m_TasRenderCur.m_X, m_PlayersRenderData[ID].m_TasRenderCur.m_Y);
+	const vec2 Prev = vec2(m_PlayersRenderData[ID].m_TasRenderPrev.m_X, m_PlayersRenderData[ID].m_TasRenderPrev.m_Y);
 	return mix(Prev, Cur, Intra);
 }
 
@@ -924,8 +929,6 @@ void CTasRecorder::UpdateRenderInfo(bool First)
 			m_PlayersRenderData[i].m_TasRenderInfo.m_TeeRenderFlags = 0;
 			m_PlayersRenderData[i].m_TasRenderInfo = GameClient()->m_aClients[i].m_RenderInfo;
 
-			//m_LocalTasCharacter->Core()->Write((CNetObj_CharacterCore *)&m_TasRenderCur);
-
 			if(pChr->Core()->m_FreezeEnd != 0)
 				m_PlayersRenderData[i].m_TasRenderInfo.m_TeeRenderFlags |= TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
 			if(pChr->Core()->m_LiveFrozen)
@@ -968,7 +971,6 @@ void CTasRecorder::UpdateRenderInfo(bool First)
 			
 			m_PlayersRenderData[i].m_TasRenderCur.m_Jumped = pChr->Core()->m_Jumped;
 
-    	//m_RenderPos = mix(vec2(m_TasRenderPrev.m_X, m_TasRenderPrev.m_Y), vec2(m_TasRenderCur.m_X, m_TasRenderCur.m_Y), PreviewIntra());
 		}
 
     }
@@ -993,7 +995,7 @@ void CTasRecorder::OnRender()
     char TasName[128];
 	str_format(TasName, sizeof(TasName), "Name: %s", g_Config.m_ClTasCurrentFile);
 
-	if(str_endswith(TasName, ".tas") == nullptr)
+	if(!str_endswith(TasName, ".tas"))
 		str_append(TasName, ".tas");
 
     float NameLength = TextRender()->TextWidth(6, TasName);
@@ -1002,15 +1004,16 @@ void CTasRecorder::OnRender()
 	{
 		if(IsPlaying() && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		{
-			char aCTimeBuf[64];
-			char aFTimeBuf[64];
+			char aCTimeBuf[16];
+			char aFTimeBuf[16];
 
-			int Time = m_PlaybackPosition / Client()->GameTickSpeed();
-			int FinishTime = m_InputArray.size() / Client()->GameTickSpeed();
+			const int Time = m_PlaybackPosition / Client()->GameTickSpeed();
+			const int FinishTime = m_InputArray.size() / Client()->GameTickSpeed();
+			
 			str_time((int64_t)Time * 100, ETimeFormat::MINS, aCTimeBuf, sizeof(aCTimeBuf));
 			str_time((int64_t)FinishTime * 100, ETimeFormat::MINS, aFTimeBuf, sizeof(aFTimeBuf));
 
-			char ReadyTime[128];
+			char ReadyTime[32];
 			str_format(ReadyTime, sizeof(ReadyTime), "%s - %s", aCTimeBuf, aFTimeBuf);
 
 			float RecLength = TextRender()->TextWidth(6, "Recording...");
@@ -1019,7 +1022,7 @@ void CTasRecorder::OnRender()
 
 			float *Width = std::max_element(FindMax, FindMax + (sizeof(FindMax) / sizeof(FindMax[0])));
 
-			Graphics()->DrawRect(0.0f, m_StartY, *Width + 1.75f, 28.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.75f);
+			Graphics()->DrawRect(0.0f, m_StartY, *Width + 1.75f, 28.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.0f);
 
 			TextRender()->TextColor(ColorRGBA(0.0f, 1.0f, 0.0f, 1.0f));
 			TextRender()->Text(1.5f, m_StartY + 5.0f, 6, "Playback...", -1.0f);
@@ -1032,7 +1035,7 @@ void CTasRecorder::OnRender()
 		else if(IsRecording() && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		{
 			float RectWidth = std::clamp(TextRender()->TextWidth(6, m_InWorld ? "Recording..." : "Paused...") - NameLength, 0.0f, 999.0f);
-			Graphics()->DrawRect(0.0f, m_StartY, NameLength + 1.75f + RectWidth, 28.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.75f);
+			Graphics()->DrawRect(0.0f, m_StartY, NameLength + 1.75f + RectWidth, 28.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.0f);
 
 			TextRender()->TextColor(ColorRGBA(1.0f, 0.0f, 0.0f, 1.0f));
 			TextRender()->Text(1.5f, m_StartY + 5.0f, 6, m_InWorld ? "Recording..." : "Paused...", -1.0f);
@@ -1048,12 +1051,14 @@ void CTasRecorder::OnRender()
 
 	if(g_Config.m_ClTasInputHUD && IsRecording() && m_InWorld)
 	{
-		Graphics()->DrawRect(0.0f, m_StartY + 30.0f, 50.0f, 80.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.75f);
+		Graphics()->DrawRect(0.0f, m_StartY + 30.0f, 57.5f, 80.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), IGraphics::CORNER_R, 3.0f);
 
 		float Height = m_StartY + 35.0f;
 		char aBuf[128];
 
 		m_LocalTasCharacter = GetCharacter();
+		if(!m_LocalTasCharacter)
+			return;
 
 		str_format(aBuf, sizeof(aBuf), "Fire: %d/1", m_LocalTasCharacter->Core()->m_Input.m_Fire&1);
 		TextRender()->Text(1.5f, Height, 6, aBuf, -1.0f);
@@ -1089,10 +1094,10 @@ void CTasRecorder::OnRender()
 
 		const int ReloadTick = m_TasWorld->GetTuning(m_LocalTasCharacter->GetOverriddenTuneZone())->GetWeaponFireDelay(m_LocalTasCharacter->GetActiveWeapon()) * m_TasWorld->GameTickSpeed();
 		const int CurrentReloadTick = std::clamp(m_TasWorld->GameTick() - m_LocalTasCharacter->GetAttackTick(), 0, ReloadTick);
+		
+		const int Procent = ((float)CurrentReloadTick / (float)ReloadTick) * 100.0f;
 
-		//int Procents = (float)(CurrentReloadTick % 100) * 100;
-
-		str_format(aBuf, sizeof(aBuf), "Reload: %d/%d", CurrentReloadTick, ReloadTick);
+		str_format(aBuf, sizeof(aBuf), "Reload: %d/100%%", Procent);
 		TextRender()->Text(1.5f, Height, 6, aBuf, -1.0f);
 
 	}
@@ -1110,12 +1115,11 @@ void CTasRecorder::HandleFakeAim()
 				if(m_InputArray[i].m_Frame.m_Input.m_Fire&1 || m_InputArray[i].m_Frame.m_Input.m_Hook&1)
 					continue;
 
-				const float Max = GameClient()->m_Controls.GetMaxMouseDistance();
-				const float Min = GameClient()->m_Controls.GetMinMouseDistance();
-				const int Mid = Min + Max;
+				const int Max = GameClient()->m_Controls.GetMaxMouseDistance();
+				const int Min = GameClient()->m_Controls.GetMinMouseDistance();
 
 				const vec2 RandomDirection = random_direction();
-				const vec2 Random = RandomDirection * (rand() % Mid);
+				const vec2 Random = RandomDirection * (Min + rand() % Max);
 
 				m_InputArray[i].m_Frame.m_Input.m_TargetX = (int)(Random.x);
 				m_InputArray[i].m_Frame.m_Input.m_TargetY = (int)(Random.y);
@@ -1126,7 +1130,6 @@ void CTasRecorder::HandleFakeAim()
 
 		case 1:
 		{
-
 			int NextTargetIndex = -1;
 			int StartIndex;
 			for(int i = 0; i < m_InputArray.size(); i++)
@@ -1149,7 +1152,7 @@ void CTasRecorder::HandleFakeAim()
 				
 				if(NextTargetIndex >= 0)
 				{
-					if(i >= NextTargetIndex)
+					if(i > NextTargetIndex)
 					{
 						NextTargetIndex = -1;
 						continue;
@@ -1322,6 +1325,7 @@ void CTasRecorder::ConvertToInputArray()
 			if(!LocalDummy)
 				continue;
 
+			m_DummyMode = true;
 			if(LocalDummy->Core()->m_Input.m_Jump && LocalDummy->Core()->m_Jumped == LocalDummy->Core()->m_Jumps)
 				input.m_DummyFrame.m_Input.m_Jump = 0;
 
@@ -1967,8 +1971,6 @@ void CTasRecorder::RenderPlayer(
 			}
 		}
 	}
-
-	//GameClient()->m_Controls.RenderCustomContent(Position, ClientId);
 
 	RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Position, Alpha);
 

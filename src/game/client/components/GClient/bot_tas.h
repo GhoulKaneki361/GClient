@@ -82,6 +82,9 @@ class CTasRecorder : public CComponent
 		void FoundInputs();
 		void CheckFolder();
 
+		void PushWorldToArray();
+		void CopyFromWorld(CGameWorld *pFrom) const;
+
 	public:
 		int Sizeof() const override { return sizeof(*this); }
 

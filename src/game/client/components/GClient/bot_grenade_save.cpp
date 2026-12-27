@@ -5,6 +5,8 @@
 #include <math.h>
 #include <base/vmath.h>
 #include <vector>
+
+#include <concurrent_vector.h>
 #include <ppl.h>
 
 #include <engine/shared/config.h>
@@ -111,24 +113,30 @@ vec2 CControls::GetGrenadeSaveVec()
 		Result() : direction(vec2(0, 0)), Alive(0) {}
 	};
 	
-	std::vector<Result> results;
-	
 	constexpr float Step = 1.0f / 15.0f;
 	constexpr int MaxPredTicks = 10;
 
+	CGameWorld GameWorld = CGameWorld();
+	GameWorld.CopyWorld(&GameClient()->m_PredictedWorld);
+
+	const float GrenadeLifetime = GameClient()->m_aTuning[g_Config.m_ClDummy].m_GrenadeLifetime;
+	const vec2 StartPos = GameClient()->m_PredictedChar.m_Pos;
+
 	const float startAngle = 0;
     const float endAngle = pi*2;
-    //const int totalIterations = static_cast<int>((endAngle - startAngle) / Step);
+    const int totalIterations = static_cast<int>((endAngle - startAngle) / Step);
 
-    for(float i = startAngle; i < endAngle; i += Step)
+	concurrency::concurrent_vector<Result> results;
+    concurrency::parallel_for(0, totalIterations, [&](int idx)
     {
-		Result localResult;
+		const float i = startAngle + idx * Step;
 
+		Result localResult;
 		const vec2 HeadVector = NormalizeAim(direction(i));
-		const vec2 m_ProjStartPos = GameClient()->m_PredictedChar.m_Pos + normalize(HeadVector) * 28.0f * 0.75f;
+		const vec2 m_ProjStartPos = StartPos + normalize(HeadVector) * 28.0f * 0.75f;
 
 		CCharacterCore m_Array[MaxPredTicks];
-		PredictExplosion(m_ProjStartPos, normalize(HeadVector), MaxPredTicks, m_Array);
+		PredictExplosion(m_ProjStartPos, normalize(HeadVector), MaxPredTicks, &GameWorld, GrenadeLifetime, m_Array);
 		
 		for(int i = 0; i < MaxPredTicks; i++)
 		{
@@ -139,7 +147,7 @@ vec2 CControls::GetGrenadeSaveVec()
 		
 		localResult.direction = HeadVector;
 		results.push_back(localResult);
-	}
+	});
 	
 	Result bestResult;
 	for(const auto& res : results)
@@ -154,38 +162,36 @@ vec2 CControls::GetGrenadeSaveVec()
 	return bestResult.Alive > 0 ? bestResult.direction : vec2(0, 0);
 }
 
-void CControls::PredictExplosion(vec2 Pos, vec2 Direction, int Max, CCharacterCore *Array)
+void CControls::PredictExplosion(vec2 Pos, vec2 Direction, int Max, CGameWorld *GameWorld, float GrenadeLifetime, CCharacterCore *Array)
 {
-	std::unique_ptr<CGameWorld> GameWorld = std::make_unique<CGameWorld>();
-	GameWorld->CopyWorld(&GameClient()->m_PredictedWorld);
-	GameWorld->m_PredictedEvents.clear();
-
+	CGameWorld World;
+	World.CopyWorld(GameWorld);
+	World.m_PredictedEvents.clear();
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
 		if(i == GameClient()->m_Snap.m_LocalClientId)
 			continue;
 
-		CCharacter *pChr = GameWorld->GetCharacterById(i);
+		CCharacter *pChr = World.GetCharacterById(i);
 		if(pChr)
 		{
-			GameWorld->RemoveCharacter(pChr);
-			GameWorld->RemoveEntity(pChr);
+			World.RemoveCharacter(pChr);
+			World.RemoveEntity(pChr);
 		}
 	}
 
-	CProjectile *pProj = new CProjectile(GameWorld.get(), WEAPON_GRENADE, GameClient()->m_Snap.m_LocalClientId, Pos, Direction, GameClient()->m_aTuning[g_Config.m_ClDummy].m_GrenadeLifetime, false, true, WEAPON_GRENADE);
+	CProjectile *pProj = new CProjectile(&World, WEAPON_GRENADE, GameClient()->m_Snap.m_LocalClientId, Pos, Direction, GrenadeLifetime, false, true, WEAPON_GRENADE);
 	for(int i = 0; i < Max; i++)
 	{
-		GameWorld->m_GameTick++;
-		GameWorld->Tick();
+		World.m_GameTick++;
+		World.Tick();
 
-		CCharacter *pChr = GameWorld->GetCharacterById(GameClient()->m_Snap.m_LocalClientId);
+		CCharacter *pChr = World.GetCharacterById(GameClient()->m_Snap.m_LocalClientId);
 		if(pChr)
 		{
 			Array[i] = pChr->GetCore();
 		}
 	}
-	GameWorld.reset();
 }
 
 void CControls::GrenadeSave()
@@ -193,7 +199,7 @@ void CControls::GrenadeSave()
 	if(!g_Config.m_ClGrenadeSave || GameClient()->m_PredictedChar.m_ActiveWeapon != WEAPON_GRENADE || GameClient()->m_PredictedChar.m_FreezeEnd > 0 || GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Invincible)
 		return;
 
-	if(CanFire() && NextTickInFreeze(GameClient()->m_Snap.m_LocalClientId, 3))
+	if(CanFire() && NextTickInFreeze(GameClient()->m_Snap.m_LocalClientId, 10))
 	{
 		const vec2 TargetPos = GetGrenadeSaveVec();
 		if(TargetPos != vec2(0, 0))

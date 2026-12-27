@@ -13,6 +13,7 @@ bundle/
 # GClient
 auto_build.bat
 gclient-build/
+out/
 
 # tidy-alphabetical-start
 .DS_Store

@@ -5,7 +5,9 @@
 #include <math.h>
 #include <base/vmath.h>
 #include <vector>
+
 #include <ppl.h>
+#include <concurrent_vector.h>
 
 #include <engine/shared/config.h>
 
@@ -114,51 +116,6 @@ std::vector<IGraphics::CLineItem> CAutoUnfreeze::GetLaserLines(vec2 StartPos, ve
 	
 	return LaserLines;
 }
-	
-
-
-// void CCon::PredictPosition(int ID, int t, CNetObj_PlayerInput m_CustomInput, CCharacterCore *Core)
-// {
-// 	CGameWorld tmpWorld;
-// 	//if(GameClient()->m_TasRecorder.IsInWorld())
-// 	//	tmpWorld.CopyWorld(GameClient()->m_TasRecorder.m_TasWorld.get());
-// 	//else
-// 		tmpWorld.CopyWorld(&GameClient()->m_PredictedWorld);
-
-//     for(int i = 0; i < MAX_CLIENTS; i++)
-//     {
-//         CCharacter *pChr = tmpWorld.GetCharacterById(i);
-//         if(pChr)
-//         {
-
-// 			if(ID == i)
-// 			{
-// 				pChr->SetInput(&m_CustomInput);
-// 				continue;
-// 			}
-
-// 			if(pChr->Core()->HookedPlayer() == ID || i == ID)
-// 				continue;
-
-// 			//tmpWorld.RemoveCharacter(pChr);
-//             tmpWorld.RemoveEntity(pChr);
-//         }
-//     }
-// 	tmpWorld.m_PredictedEvents.clear();
-
-// 	for(int i = 0; i < t; i++)
-// 	{
-// 		tmpWorld.m_GameTick++;
-// 		tmpWorld.Tick();
-
-// 		CCharacter *myChar = tmpWorld.GetCharacterById(ID);
-// 		if(myChar)
-// 		{
-// 			Core[i] = myChar->GetCore();
-// 		}
-
-// 	} 
-// }
 
 void CAutoUnfreeze::PredictPosition(int ID, int t, CCharacterCore *Core)
 {
@@ -168,20 +125,7 @@ void CAutoUnfreeze::PredictPosition(int ID, int t, CCharacterCore *Core)
 	else
 		tmpWorld.CopyWorld(&GameClient()->m_PredictedWorld);
 
-    // for(int i = 0; i < MAX_CLIENTS; i++)
-    // {
-    //     CCharacter *pChr = tmpWorld.GetCharacterById(i);
-    //     if(pChr)
-    //     {
-	// 		if(pChr->Core()->HookedPlayer() == ID || i == ID)
-	// 			continue;
-
-	// 		//tmpWorld.RemoveCharacter(pChr);
-    //         tmpWorld.RemoveEntity(pChr);
-    //     }
-    // }
 	tmpWorld.m_PredictedEvents.clear();
-
 	for(int i = 0; i < t; i++)
 	{
 		tmpWorld.m_GameTick++;
@@ -203,8 +147,8 @@ vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy
 	std::vector<CCharacterCore> m_pChr(MaxPredictTicks);
 	PredictPosition(TargetID, MaxPredictTicks, m_pChr.data());
 
-    const float startAngle = -pi*8;
-    const float endAngle = pi*8;
+    const float startAngle = -pi*4;
+    const float endAngle = pi*4;
     const int totalIterations = static_cast<int>((endAngle - startAngle) / Accuracy) + 1;
 	
     struct Result
@@ -219,20 +163,16 @@ vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy
         
         Result() : direction(vec2(0,0)), targetpos(vec2(0,0)), bounces(1000), found(false), distanceWM(10000.0f), distanceWP(10000.0f) {}
     };	
-	
-	std::vector<Result> results(totalIterations);
 
 	const std::vector<IGraphics::CLineItem> m_CurrentDir = GetLaserLines(StartPos + (normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.f * 0.75f), GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 	const vec2 m_CurDir = vec2(m_CurrentDir[0].m_X1, m_CurrentDir[0].m_Y1) - vec2(m_CurrentDir[0].m_X0, m_CurrentDir[0].m_Y0);
 
+	concurrency::concurrent_vector<Result> results(totalIterations);
 	concurrency::parallel_for(0, totalIterations, [&](int idx)
 	{
-		float i = startAngle + idx * Accuracy;
-		
-		Result localResult;
+		const float i = startAngle + idx * Accuracy;
 		
 		const vec2 headVector = GameClient()->m_Controls.NormalizeAim(direction(i));
-
 		const vec2 m_ProjStart = StartPos + (normalize(headVector) * 28.f * 0.75f);
 		const std::vector<IGraphics::CLineItem> Lines = GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
 		if(Lines.empty() || Lines.size() <= 1)
@@ -241,13 +181,13 @@ vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy
 		if(!GameClient()->m_Controls.InFov(Fov, (vec2(Lines[0].m_X1, Lines[0].m_Y1) - vec2(Lines[0].m_X0, Lines[0].m_Y0))))
 			return;
 
+		Result localResult;
 		int b, ImpactTick;
 		float distWp;
 
 		if(CheckCollisionForLines(Lines, b, ImpactTick, m_pChr, &distWp)) 
 		{
-			vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
-			
+			const vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
 			localResult.distanceWM = distance((vec2(Lines[0].m_X1, Lines[0].m_Y1) - vec2(Lines[0].m_X0, Lines[0].m_Y0)), m_CurDir); 
 			localResult.distanceWP = distWp;
 			localResult.targetpos = TargetPosAtTime;
@@ -256,7 +196,6 @@ vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy
 			localResult.bounces = b;
 			localResult.found = true;
 		}
-		
 		results[idx] = localResult;
 	});
 
@@ -298,29 +237,26 @@ vec2 CAutoUnfreeze::GetWallshotPos(vec2 StartPos, int MaxBounces, float Accuracy
 bool CAutoUnfreeze::CheckCollisionForLines(std::vector<IGraphics::CLineItem> Lines, int &bounces, int &ImpactTick, std::vector<CCharacterCore> &Char, float *dist)
 {
     const float teeRadius = 28.0f;
-    const int localID = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
-		
 	const float LASER_BOUNCE_DELAY_MS = GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserBounceDelay;
 	const float TICKS_PER_MS = 50.0f / 1000.0f;
 	const float BOUNCE_DELAY_TICKS = LASER_BOUNCE_DELAY_MS * TICKS_PER_MS; //7.5 ticks	
 	const int REAL_BOUNCE_DELAY_TICKS = BOUNCE_DELAY_TICKS + 1;
     
-	for(int b = 1; b < Lines.size(); b++)
+	for(int b = 1; b < Lines.size(); b++) // We start with 1, because first line is 0
 	{
-		vec2 LineStart = vec2(Lines[b].m_X0, Lines[b].m_Y0);
-		vec2 LineEnd = vec2(Lines[b].m_X1, Lines[b].m_Y1);
+		const vec2 LineStart = vec2(Lines[b].m_X0, Lines[b].m_Y0);
+		const vec2 LineEnd = vec2(Lines[b].m_X1, Lines[b].m_Y1);
 		
-		int CurrentTick = std::min(b * REAL_BOUNCE_DELAY_TICKS - 2, g_Config.m_ClAutoUnFreezePredictTicks - 1);
+		const int CurrentTick = std::min(b * REAL_BOUNCE_DELAY_TICKS - 2, g_Config.m_ClAutoUnFreezePredictTicks - 1);
 
-		vec2 CurrentTeePos = Char[CurrentTick].m_Pos;
-		bool InFreezeTile = Char[CurrentTick].m_IsInFreeze;
-		bool InFreeze = Char[CurrentTick].m_FreezeEnd != 0;	
+		const vec2 CurrentTeePos = Char[CurrentTick].m_Pos;
+		const bool InFreezeTile = Char[CurrentTick].m_IsInFreeze;
+		const bool InFreeze = Char[CurrentTick].m_FreezeEnd != 0;	
 
 		for(int bnc = 1; bnc < b; bnc++)
 		{
-			int CurTick = std::min(bnc * REAL_BOUNCE_DELAY_TICKS - 2, g_Config.m_ClAutoUnFreezePredictTicks - 1);
-
-			if(HitCharacter(vec2(Lines[bnc].m_X0, Lines[bnc].m_Y0), vec2(Lines[bnc].m_X1, Lines[bnc].m_Y1), Char[CurTick].m_Pos, 30.0f))
+			const int CurTick = std::min(bnc * REAL_BOUNCE_DELAY_TICKS - 2, g_Config.m_ClAutoUnFreezePredictTicks - 1);
+			if(HitCharacter(vec2(Lines[bnc].m_X0, Lines[bnc].m_Y0), vec2(Lines[bnc].m_X1, Lines[bnc].m_Y1), Char[CurTick].m_Pos, teeRadius + 2.0f))
 			{
 				return false;
 			}

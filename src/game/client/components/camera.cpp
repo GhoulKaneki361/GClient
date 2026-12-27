@@ -341,7 +341,7 @@ void CCamera::OnRender()
 		if(GameClient()->m_Snap.m_SpecInfo.m_Active)
 			m_Center = GameClient()->m_Snap.m_SpecInfo.m_Position + m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
 		else if(GameClient()->m_SilentSpec.Active())
-			m_Center = GameClient()->m_LocalCharacterPos + GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy];
+			m_Center = GameClient()->m_SilentSpec.m_StartSpecPos + GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy];
 		else if(!GameClient()->m_TasRecorder.IsInWorld())
 			m_Center = GameClient()->m_LocalCharacterPos + m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
 		else

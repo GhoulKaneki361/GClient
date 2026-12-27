@@ -55,14 +55,130 @@ bool CDummyAutoUnfreeze::ValidTarget(int ID)
     return true;
 }
 
+bool CDummyAutoUnfreeze::IntersectCharacter(vec2 &m_Pos, vec2 &m_From, float &m_Energy, int &m_Bounces, vec2 From, vec2 To, int ID)
+{
+	int TargetID = ID == 1 ? GameClient()->m_aLocalIds[!g_Config.m_ClDummy] : ID;
+
+	vec2 At;
+	CCharacter *pOwnerChar = GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_aLocalIds[!g_Config.m_ClDummy]);
+	CCharacter *pHit;
+	bool DontHitSelf = (g_Config.m_SvOldLaser || !GameClient()->m_PredictedWorld.m_WorldConfig.m_IsDDRace) || (m_Bounces == 0) || (ID == -1);
+
+	if(pOwnerChar ? !pOwnerChar->LaserHitDisabled() : g_Config.m_SvHit)
+		pHit = GameClient()->m_PredictedWorld.IntersectCharacter(m_Pos, To, 0.f, At, DontHitSelf ? pOwnerChar : nullptr, GameClient()->m_aLocalIds[!g_Config.m_ClDummy]);
+	else
+		pHit = GameClient()->m_PredictedWorld.IntersectCharacter(m_Pos, To, 0.f, At, DontHitSelf ? pOwnerChar : nullptr, GameClient()->m_aLocalIds[!g_Config.m_ClDummy], pOwnerChar);
+
+	if(!pHit || (pHit == pOwnerChar && g_Config.m_SvOldLaser) || (pHit != pOwnerChar && pOwnerChar ? pOwnerChar->LaserHitDisabled() : !g_Config.m_SvHit))
+		return false;
+
+	m_From = From;
+	m_Pos = At;
+	m_Energy = -1;
+
+	return true;
+}
+
+std::vector<IGraphics::CLineItem> CDummyAutoUnfreeze::GetLaserLines(vec2 StartPos, vec2 HeadVector, float DistanceTravel)
+{
+    std::vector<IGraphics::CLineItem> LaserLines;
+	
+	vec2 Coltile;
+	
+	vec2 m_Pos = StartPos;
+	vec2 m_From = StartPos;
+	
+	vec2 m_Dir = normalize(HeadVector);
+	
+	vec2 To;
+	
+	bool m_ZeroEnergyBounceInLastTick = false;
+	int m_Bounces = 0;
+	
+	float distanceTravel = DistanceTravel;
+	if(distanceTravel < 10.0f && GameClient()->m_GameWorld.m_WorldConfig.m_IsFNG)
+		distanceTravel = 800.0f;
+	
+	while(!(distanceTravel < 0.0f))
+	{
+		int Res;
+		int TeleportDetected;
+		To = m_Pos + m_Dir * distanceTravel;
+
+		Res = Collision()->IntersectLineTeleWeapon(m_Pos, To, &Coltile, &To, &TeleportDetected);
+			
+		if(Res)
+		{
+			if(!IntersectCharacter(m_Pos, m_From, distanceTravel, m_Bounces, m_Pos, To))
+			{
+				// intersected
+				m_From = m_Pos;
+				m_Pos = To;
+
+				vec2 TempPos = m_Pos;
+				vec2 TempDir = m_Dir * 4.0f;
+				vec2 IncomingDir = m_Dir;
+
+				int f = 0;
+				if(Res == -1)
+				{
+					f = Collision()->GetTile(round_to_int(Coltile.x), round_to_int(Coltile.y));
+					Collision()->SetCollisionAt(round_to_int(Coltile.x), round_to_int(Coltile.y), TILE_SOLID);
+				}
+				Collision()->MovePoint(&TempPos, &TempDir, 1.0f, nullptr);
+				if(Res == -1)
+				{
+					Collision()->SetCollisionAt(round_to_int(Coltile.x), round_to_int(Coltile.y), f);
+				}
+				m_Pos = TempPos;
+				m_Dir = normalize(TempDir);
+
+				if(dot(IncomingDir, m_Dir) < -0.999f)
+				{
+					distanceTravel = -1; 
+				}
+
+				const float Distance = distance(m_From, m_Pos);
+
+				if(Distance == 0.0f && m_ZeroEnergyBounceInLastTick)
+				{
+					distanceTravel = -1;
+				}
+				else
+				{
+					distanceTravel -= Distance + GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserBounceCost;
+				}
+				m_ZeroEnergyBounceInLastTick = Distance <= 0.0f;
+
+				m_Bounces++;
+
+				int BounceNum = GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserBounceNum;
+				if(m_Bounces > BounceNum)
+					distanceTravel = -1;
+			}
+			
+		}
+		else
+		{
+			if(!IntersectCharacter(m_Pos, m_From, distanceTravel, m_Bounces, m_Pos, To))
+			{
+				m_From = m_Pos;
+				m_Pos = To;
+				distanceTravel = -1;
+			}
+		}	
+		
+		LaserLines.emplace_back(m_From, m_Pos);
+		
+	}
+	
+	return LaserLines;
+}
+
 vec2 CDummyAutoUnfreeze::GetWallshotPos(float Accuracy, int TargetID)
 {
 	const float TeeRadius = 28.0f;
 	const int MaxPredictTicks = 50;
-
-	const float LASER_BOUNCE_DELAY_MS = GameClient()->m_aTuning[!g_Config.m_ClDummy].m_LaserBounceDelay;
-	const float TICKS_PER_MS = 50.0f / 1000.0f;
-	const float BOUNCE_DELAY_TICKS = LASER_BOUNCE_DELAY_MS * TICKS_PER_MS; //7.5 ticks
 
 	std::vector<CCharacterCore> m_pChr(MaxPredictTicks);
 	GameClient()->m_Controls.PredictPosition(TargetID, MaxPredictTicks, m_pChr.data());
@@ -84,23 +200,22 @@ vec2 CDummyAutoUnfreeze::GetWallshotPos(float Accuracy, int TargetID)
 	std::vector<Result> results(totalIterations);
 	concurrency::parallel_for(0, totalIterations, [&](int idx)
 	{
-		float i = startAngle + idx * Accuracy;
+		const float i = startAngle + idx * Accuracy;
 		
 		Result localResult;
-		vec2 headVector = direction(i);
+		const vec2 headVector = GameClient()->m_Controls.NormalizeAim(direction(i));
 
-		vec2 m_ProjStart = GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos + (normalize(headVector) * 28.f * 0.75f);
-		std::vector<IGraphics::CLineItem> Lines = GameClient()->m_AutoUnfreeze.GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[!g_Config.m_ClDummy].m_LaserReach - 28);
+		const vec2 m_ProjStart = GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted.m_Pos + (normalize(headVector) * 28.f * 0.75f);
+		const std::vector<IGraphics::CLineItem> Lines = GetLaserLines(m_ProjStart, headVector, GameClient()->m_aTuning[!g_Config.m_ClDummy].m_LaserReach - 28);
 		if(Lines.size() <= 1)
 			return;
 
 		int b, ImpactTick;
 		if(GameClient()->m_AutoUnfreeze.CheckCollisionForLines(Lines, b, ImpactTick, m_pChr)) 
 		{
-			vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
-			
+			const vec2 TargetPosAtTime = m_pChr[ImpactTick].m_Pos;
 			localResult.targetpos = TargetPosAtTime;
-			localResult.direction = (vec2(Lines[0].m_X1, Lines[0].m_Y1) - vec2(Lines[0].m_X0, Lines[0].m_Y0));
+			localResult.direction = headVector;
 			localResult.bounces = b;
 			localResult.found = true;
 		}
@@ -149,23 +264,25 @@ int CDummyAutoUnfreeze::GetUnfreezeID()
     return ID;
 }
 
-void CDummyAutoUnfreeze::OnUpdate()
+void CDummyAutoUnfreeze::DummyAutoUnfreeze()
 {
     if(!g_Config.m_ClAutoUnFreezeLaser)
         return;
 
     CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
-    CCharacterCore *mpCharacter = &GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted;
+    const CCharacterCore *mpCharacter = &GameClient()->m_aClients[GameClient()->m_aLocalIds[!g_Config.m_ClDummy]].m_Predicted;
 
-    if(!mpCharacter->m_aWeapons[WEAPON_LASER].m_Got || mpCharacter->m_FreezeEnd != 0 || mpCharacter->m_DeepFrozen)
+    if(!mpCharacter || !mpCharacter->m_aWeapons[WEAPON_LASER].m_Got || mpCharacter->m_FreezeEnd != 0 || mpCharacter->m_DeepFrozen)
         return;
 
     if(!GameClient()->m_Snap.m_SpecInfo.m_Active || GameClient()->m_Snap.m_SpecInfo.m_SpectatorId < 0)
     {
-        int TargetID = GetUnfreezeID();
+        const int TargetID = GetUnfreezeID();
         if(TargetID >= 0)
         {
-            pDummyInput->m_WantedWeapon = WEAPON_LASER + 1;
+            if(mpCharacter->m_ActiveWeapon != WEAPON_LASER)
+                pDummyInput->m_WantedWeapon = WEAPON_LASER + 1;
+
             if(mpCharacter->m_ActiveWeapon == WEAPON_LASER)
             {
                 vec2 PosToHit = GameClient()->m_Controls.GetEdgeAim(TargetID, WEAPON_LASER, false, !g_Config.m_ClDummy);

@@ -40,12 +40,6 @@ void CArrayList::OnRender()
 	if(!g_Config.m_ClRenderFunctionList)
 		return;
 
-	m_Time += Client()->RenderFrameTime() * (15.0f / 100.0f);
-	float DefTick = std::fmod(m_Time, 1.0f);
-	ColorRGBA Col;
-
-	Col = color_cast<ColorRGBA>(ColorHSLA(DefTick, 1.0f, 0.5f));
-
 	CScreenRect ScreenRect = Graphics()->GetScreen();
 	float m_Width = ScreenRect.Width();
 	float m_Height = ScreenRect.Height();
@@ -60,7 +54,11 @@ void CArrayList::OnRender()
 
 	std::vector<std::string> m_Arraylist;
 
-	ColorRGBA RowColor = Col;
+	const ColorRGBA RainbowColor = GameClient()->m_Rainbow.RainbowColor();
+    const ColorRGBA ConfigColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClRenderFunctionListColor));
+    const ColorRGBA Color = g_Config.m_ClRenderFunctionListRainbow ? RainbowColor : ConfigColor;
+
+	ColorRGBA RowColor = Color;
 
 	if(g_Config.m_ClHookAimbot || g_Config.m_ClHammerAimbot || g_Config.m_ClGunAimbot || g_Config.m_ClShotgunAimbot || g_Config.m_ClGrenadeAimbot || g_Config.m_ClLaserAimbot)
 		m_Arraylist.push_back("Aimbot");
@@ -69,7 +67,7 @@ void CArrayList::OnRender()
 		m_Arraylist.push_back("Hook Closest Tile");
 
 	if(g_Config.m_ClAutoUnFreezeLaser)
-		m_Arraylist.push_back("Dummy Auto Laser");
+		m_Arraylist.push_back("Dummy Auto Unfreeze");
 
 	if(g_Config.m_ClHookSpammer)
 		m_Arraylist.push_back("Hook Lagger");
@@ -98,14 +96,14 @@ void CArrayList::OnRender()
 
 	if(g_Config.m_ClPingFake > 0)
 	{
-		char aBuf[32];
+		char aBuf[16];
 		str_format(aBuf, sizeof(aBuf), "Fake Ping: %dms", g_Config.m_ClPingFake);
 
 		m_Arraylist.push_back(aBuf);
 	}
 
-	if(g_Config.m_ClRenderSmokeTrail)
-		m_Arraylist.push_back("Smoke Trail");
+	if(g_Config.m_ClPredictionPositions)
+		m_Arraylist.push_back("Predict");
 	
 	if(g_Config.m_ClHideChatBubble)
 		m_Arraylist.push_back("Hide Chat Bubble");

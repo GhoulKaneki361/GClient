@@ -74,16 +74,16 @@ void CGClientRender::OnRender()
 
 	}
 
-	if(g_Config.m_ClRenderSmokeTrail)
-	{
-		if(GameClient()->m_Teams.Team(GameClient()->m_Snap.m_LocalClientId) != TEAM_SPECTATORS)
-		{
-			const vec2 Pos = GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_RenderPos;
-			const vec2 Vel = GameClient()->m_PredictedChar.m_Vel;
+	// if(g_Config.m_ClRenderSmokeTrail)
+	// {
+	// 	if(GameClient()->m_Teams.Team(GameClient()->m_Snap.m_LocalClientId) != TEAM_SPECTATORS)
+	// 	{
+	// 		const vec2 Pos = GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_RenderPos;
+	// 		const vec2 Vel = GameClient()->m_PredictedChar.m_Vel;
 
-			GameClient()->m_Effects.SmokeTrail(Pos, Vel, 1.0f, 0.0f);
-		}
-	}
+	// 		GameClient()->m_Effects.SmokeTrail(Pos, Vel, 1.0f, 0.0f);
+	// 	}
+	// }
 
 	/*
 	if(EdgeDebug != vec2(0,0))

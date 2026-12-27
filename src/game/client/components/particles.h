@@ -6,6 +6,7 @@
 #include <base/vmath.h>
 
 #include <game/client/component.h>
+#include <game/client/components/GClient/bot_trail.h>
 
 // particles
 struct CParticle
@@ -64,6 +65,7 @@ struct CParticle
 class CParticles : public CComponent
 {
 	friend class CGameClient;
+	friend class CTeeTrails;
 
 public:
 	enum

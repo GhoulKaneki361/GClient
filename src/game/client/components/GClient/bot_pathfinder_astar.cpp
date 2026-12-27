@@ -19,17 +19,17 @@
 
 using namespace std;
 
-#define STEP 32         //tilewidth
-#define MAX_X (int)Collision()->GetWidth()
-#define MAX_Y (int)Collision()->GetHeight()
+#define STEP 32.0f         //tilewidth
+#define MAX_X (int)(Collision()->GetWidth())
+#define MAX_Y (int)(Collision()->GetHeight())
 
 void CPathfinderAstar::OnUpdate()
 {
-	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
-		return;
+	//if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+	//	return;
 
-    if(Input()->KeyIsPressed(KEY_MOUSE_1) && Client()->GameTick(g_Config.m_ClDummy) % 50 == 0)
-       astar_pathfinder();
+    //if(Input()->KeyIsPressed(KEY_MOUSE_1) && Client()->GameTick(g_Config.m_ClDummy) % 50 == 0)
+    //   astar_pathfinder();
 }
 
 void CPathfinderAstar::OnRender()
@@ -40,36 +40,26 @@ void CPathfinderAstar::OnRender()
 
 void CPathfinderAstar::astar_pathfinder()
 {
-    //if(!Config()->m_Pathfinder)
-        //eturn;
-
     vec2 finishPos = vec2(0, 0);
     if(FindFinish(&finishPos))
     {
-        vec2 start = GameClient()->m_LocalCharacterPos;
-        vec2 end = finishPos;
+	    const vec2 StartPos = GameClient()->m_PredictedChar.m_Pos;
+	    const vec2 EndPos = finishPos;
 
-        find_path(start, end);
+        find_path(StartPos, EndPos);
     }
-    //}
 }
 
 bool CPathfinderAstar::is_destination(int x, int y, int ex, int ey) 
 {
-    if(x == ex && y == ey)
-        return true;
-    return false;
+    return x == ex && y == ey;
 }
 
 bool CPathfinderAstar::is_valid(float x, float y)
 {
-    int tile = Collision()->GetAnyTile(x, y);
+    const int tile = Collision()->GetAnyTile(x, y);
     if(tile == TILE_SOLID || tile == TILE_NOHOOK || tile == TILE_FREEZE || tile == TILE_DFREEZE || tile == TILE_DEATH)
-    {
-        //if(x < start.x - 32*MAX_X/2 || x >= start.x + 32*MAX_X/2 || y < start.y - 32*MAX_Y/2 || y >= start.y + 32*MAX_Y/2)
-            //return false;
         return false;
-    }
     return true;
 }
 
@@ -81,18 +71,17 @@ float CPathfinderAstar::heuristic(int x, int y, int ex, int ey)
 
 bool CPathfinderAstar::FindFinish(vec2 *Pos)
 {
-    for(int x = 0; x < Collision()->GetWidth(); x++)
+    for(int x = 0; x < MAX_X; x++)
     {
-        for(int y = 0; y < Collision()->GetHeight(); y++)
+        for(int y = 0; y < MAX_Y; y++)
         {
-            int i = y * Collision()->GetWidth() + x;
-            vec2 TilePos = Collision()->GetPos(i);
+            const int i = y * Collision()->GetWidth() + x;
+            const vec2 TilePos = Collision()->GetPos(i);
 
-            int TileIndex = Collision()->GetAnyTile(round_to_int(TilePos.x), round_to_int(TilePos.y));
-
-            if(TileIndex == TILE_FINISH)
+            const int Index = Collision()->GetMapIndex(TilePos);
+            if(Collision()->GetTileIndex(Index) == TILE_FINISH || Collision()->GetFrontTileIndex(Index) == TILE_FINISH)
             {
-                *Pos = TilePos; 
+                *Pos = TilePos;
                 return true;
             }
         }
@@ -102,42 +91,19 @@ bool CPathfinderAstar::FindFinish(vec2 *Pos)
 
 void CPathfinderAstar::find_path(vec2 start, vec2 end)
 {
-    /// set start and end pos to each tile center so we do not run into funny things
-
-    //static vec2 s_start = vec2(0,0);
-    //static vec2 s_end = vec2(0,0);
-
-    // we do the following since we always want to have the rounded down value of each x and y to get the correct tile
-    /*
-    int xdif = start.x / 32.0f;
-    int ydif = start.y / 32.0f;
-    start = vec2(xdif*32.0f, ydif*32.0f);
-    xdif = end.x / 32.0f;
-    ydif = end.y / 32.0f;
-    end = vec2(xdif*32.0f, ydif*32.0f);
-    */
-
-    //if(s_start == start && s_end == end)
-       //return;
-
     used_path.clear();
 
-    //get tile middle
-        //end.x += 16; end.y += 16;
-        //start.x += 16; start.y += 16;
-    ///
+    const int sx = (int)std::floorf(start.x / STEP);
+    const int sy = (int)std::floorf(start.y / STEP);
 
-    int sx = (int)std::floorf(start.x / 32.0f);
-    int sy = (int)std::floorf(start.y / 32.0f);
-
-    int ex = (int)std::floorf(end.x / 32.0f);
-    int ey = (int)std::floorf(end.y / 32.0f);
+    const int ex = (int)std::floorf(end.x / STEP);
+    const int ey = (int)std::floorf(end.y / STEP);
 
     if(ex < 0 || ex >= MAX_X || ey < 0 || ey >= MAX_Y)
         return;
 
-    start = vec2(sx * 32.0f + 16.0f, sy * 32.0f + 16.0f);
-    end = vec2(ex * 32.0f + 16.0f, ey * 32.0f + 16.0f);
+    start = vec2(sx * STEP + 16.0f, sy * STEP + 16.0f);
+    end = vec2(ex * STEP + 16.0f, ey * STEP + 16.0f);
 
     if(!is_valid(end.x, end.y))      //no valid end? dont even try to find a path
         return;
@@ -151,17 +117,17 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
     std::vector<std::vector<bool>> closedlist(MAX_X, std::vector<bool>(MAX_Y, false));  //list of already evaluated tiles
 
     //initialize the map
-    std::vector<std::vector<node>> map(MAX_X, std::vector<node>(MAX_Y, node{}));                   //our map
-    std::vector<std::vector<vec2>> camefrom(MAX_X, std::vector<vec2>(MAX_Y, vec2{0, 0}));   //to rebuild path later, each new found tile has to come from somewhere, the algorithm gives us the correct order
+    std::vector<std::vector<node>> map(MAX_X, std::vector<node>(MAX_Y, node{})); //our map
+    std::vector<std::vector<ivec2>> camefrom(MAX_X, std::vector<ivec2>(MAX_Y, ivec2{0, 0})); //to rebuild path later, each new found tile has to come from somewhere, the algorithm gives us the correct order
 
     for(int x = 0; x < MAX_X; x++)         //initialize our map
         for(int y = 0; y < MAX_Y; y++)
         {
-            map[x][y].fcost = 1e9f; //very high numbers yees
-            map[x][y].gcost = 1e9f;
-            map[x][y].hcost = 1e9f;
-            map[x][y].x = 32.0f * x + 16.0f;      //we use this in is_valid and is_destination
-            map[x][y].y = 32.0f * y + 16.0f;      //adding these just makes the code more readable and understandable
+            map[x][y].fcost = (float)INT_MAX; //very high numbers yees
+            map[x][y].gcost = (float)INT_MAX;
+            map[x][y].hcost = (float)INT_MAX;
+            map[x][y].x = STEP * x + 16.0f;      //we use this in is_valid and is_destination
+            map[x][y].y = STEP * y + 16.0f;      //adding these just makes the code more readable and understandable
             map[x][y].x_array = x;                          //this is what we use in closedlist, openlist and camefrom
             map[x][y].y_array = y;
 
@@ -177,20 +143,20 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
         }
 
     //initialize starting point
-    int x = sx; 
-    int y = sy;
+    int StartX = sx; 
+    int StartY = sy;
 
-    map[x][y].fcost = 0.0f;
-    map[x][y].gcost = 0.0f;
-    map[x][y].hcost = 0.0f;
+    map[StartX][StartY].fcost = 0.0f;
+    map[StartX][StartY].gcost = 0.0f;
+    map[StartX][StartY].hcost = 0.0f;
 
     priority_queue<node, vector<node>, greater<node>> openlist;
-    openlist.push(map[x][y]);
+    openlist.push(map[StartX][StartY]);
 
-    unsigned int Iterations = 0;
+    int iterations = 0;
     while(!openlist.empty())
     {
-        if(Iterations >= 100000)
+        if(iterations >= 100000)
         {
             dbg_msg("A* Pathfinder", "Iterations >= 100000, break");
             break;
@@ -202,8 +168,8 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
         int x = tile.x_array;       
         int y = tile.y_array;
 
-        //if(closedlist[x][y]) 
-        //    continue;
+        if(closedlist[x][y]) 
+            continue;
 
         closedlist[x][y] = true;
 
@@ -214,7 +180,7 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
         {
             stack<node> s_path;
             int lx = x, ly = y;
-            while(camefrom[x][y].x != -1 && camefrom[x][y].y != -1)
+	        while((x >= 0 && x < MAX_X && y >= 0 && y < MAX_Y) && (camefrom[x][y].x != -1 && camefrom[x][y].y != -1))
             {        //while there is an x and y from which we can come from (we initialized everything with -1)
                 node temp = map[x][y];
                 //we go from end to start right now, we dont want that since we want to move along the tiles, which is hard if you start at the end, rite
@@ -249,10 +215,9 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
         }
 
         ///here we loop through each neighbour and check which we can use
-        int alength = 4;//we know its 4 so lets not fuck around with: sizeof(openlist[x][y].neighbours)/sizeof(vec2);
+        const int alength = 4;//we know its 4 so lets not fuck around with: sizeof(openlist[x][y].neighbours)/sizeof(vec2);
         for(int i = 0; i < alength; i++)
         {
-
             int dx = map[x][y].neighbours[i].x;             //temporary
             int dy = map[x][y].neighbours[i].y;
 
@@ -267,29 +232,25 @@ void CPathfinderAstar::find_path(vec2 start, vec2 end)
             hnew = heuristic(mx, my, ex, ey);
             fnew = gnew + hnew;
 
-            //if(closedlist[dx][dy])
-            //    continue;
-
             if(map[dx][dy].gcost > gnew)
             {
                 map[dx][dy].gcost = gnew;
                 map[dx][dy].hcost = hnew;
                 map[dx][dy].fcost = fnew;
                 
-                camefrom[dx][dy] = vec2(x, y);
+                camefrom[dx][dy] = ivec2(x, y);
 
                 openlist.push(map[dx][dy]);
             }
 
         }
-        Iterations++;
+        iterations++;
     }
 
 }
 
 void CPathfinderAstar::drawpath(std::vector<vec2> path)
 {
-
     if(used_path.empty())
         return;
 
@@ -297,5 +258,4 @@ void CPathfinderAstar::drawpath(std::vector<vec2> path)
     {
         GameClient()->m_Controls.DrawBox(pos, 14, ColorRGBA(1.0f, 0.0f, 0.0f, 1.0f));    
     }
-
 }

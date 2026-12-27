@@ -72,8 +72,12 @@
 #include "components/GClient/bot_auto_unfreeze.h"
 #include "components/GClient/bot_fakeaim.h"
 #include "components/GClient/bot_arraylist.h"
+#include "components/GClient/bot_spectatorlist.h"
 #include "components/GClient/bot_emotespammer.h"
+#include "components/GClient/bot_pathfinder_astar.h"
+#include "components/GClient/bot_trail.h"
 #include "components/GClient/bot_tas.h"
+#include "components/GClient/gclient_rainbow.h"
 #include "components/GClient/bot_tas_render_spawn.h"
 #include "components/GClient/bot_dummy_autounfreeze.h"
 #include "components/GClient/bot_chat_functions.h"
@@ -208,6 +212,10 @@ public:
 	CAutoUnfreeze m_AutoUnfreeze;
 	CFakeAim m_FakeAim;
 	CArrayList m_ArrayList;
+	CSpectatorList m_SpectatorList;
+	CPathfinderAstar m_Pathfinder;
+	CTeeTrails m_TeeTrail;
+	CRainbow m_Rainbow;
 	CTasRecorder m_TasRecorder;
 	CTasRecorderSpawnRender m_TasRecorderRender;
 	CEmoteSpammer m_EmoteSpammer;

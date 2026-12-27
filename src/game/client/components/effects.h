@@ -41,6 +41,10 @@ public:
 	void SparkleTrail(vec2 Pos, float Alpha);
 	void Confetti(vec2 Pos, float Alpha);
 
+	bool Add5hz() { return m_Add5hz; }
+	bool Add50hz() { return m_Add50hz; }
+	bool Add100hz() { return m_Add100hz; }
+
 	void Update();
 };
 #endif

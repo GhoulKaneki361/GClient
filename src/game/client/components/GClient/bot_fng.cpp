@@ -12,6 +12,49 @@
 
 #include <ppl.h>
 
+int CControls::IntersectCharacter(vec2 StartPos, vec2 NewPos, vec2 &NewPos2, int OwnId)
+{
+	float Distance = 0.0f;
+	int ClosestId = -1;
+
+	const CGameClient::CClientData &OwnClientData = GameClient()->m_aClients[OwnId];
+
+	for(int i = 0; i < MAX_CLIENTS; i++)
+	{
+		if(i == OwnId)
+			continue;
+
+		const CGameClient::CClientData *Data = &GameClient()->m_aClients[i];
+
+		if(!Data || !Data->m_Active)
+			continue;
+
+		const vec2 Position = Data->m_Predicted.m_Pos;
+
+		const bool IsOneSuper = Data->m_Super || OwnClientData.m_Super;
+		const bool IsOneSolo = Data->m_Solo || OwnClientData.m_Solo;
+
+		if(!IsOneSuper && (!GameClient()->m_Teams.SameTeam(i, OwnId) || IsOneSolo))
+			continue;
+
+		vec2 ClosestPoint;
+		if(closest_point_on_line(StartPos, NewPos, Position, ClosestPoint))
+		{
+			if(distance(Position, ClosestPoint) < CCharacterCore::PhysicalSize())
+			{
+				if(ClosestId == -1 || distance(StartPos, Position) < Distance)
+				{
+					NewPos2 = ClosestPoint;
+					ClosestId = i;
+					Distance = distance(StartPos, Position);
+				}
+			}
+		}
+	}
+
+	return ClosestId;
+}
+
 int CControls::GetEnemyID()
 {
     CCharacter *Chr = GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_Snap.m_LocalClientId);
@@ -77,9 +120,9 @@ void CControls::TriggerBot()
     if(!Chr || Chr->Core()->m_FreezeEnd > 0 || Chr->Core()->m_DeepFrozen)
         return;
 
-	CScreenRect ScreenRect = Graphics()->GetScreen();
-	constexpr float PlayerBorderBuffer = 100.0f;
-	ScreenRect.Expand(PlayerBorderBuffer);	
+	//CScreenRect ScreenRect = Graphics()->GetScreen();
+	//constexpr float PlayerBorderBuffer = 100.0f;
+	//ScreenRect.Expand(PlayerBorderBuffer);	
 
 	int CurrentWeapon = GameClient()->m_PredictedChar.m_ActiveWeapon;
 	int LocalID = GameClient()->m_Snap.m_LocalClientId;
@@ -122,10 +165,12 @@ void CControls::TriggerBot()
 		if(distance(TargetPos, m_Pos) > WeaponDistance + 28.0f * 0.5f)
 			continue;
 
-		const vec2 StartLaser = GameClient()->m_PredictedChar.m_Pos + (normalize(m_aMousePos[g_Config.m_ClDummy]) * 28.0f * 0.75);
-		const vec2 EndLaser = GameClient()->m_PredictedChar.m_Pos + (normalize(m_aMousePos[g_Config.m_ClDummy]) * WeaponDistance);
-	
-		if(!GameClient()->m_AutoUnfreeze.HitCharacter(StartLaser, EndLaser, TargetPos, 24.0f, nullptr, &TargetPos))
+		const vec2 Direction = vec2((int)m_aMousePos[g_Config.m_ClDummy].x, (int)m_aMousePos[g_Config.m_ClDummy].y);
+		vec2 StartLaser = GameClient()->m_PredictedChar.m_Pos + (normalize(Direction) * 28.0f * 0.75);
+		vec2 EndLaser = GameClient()->m_PredictedChar.m_Pos + (normalize(Direction) * WeaponDistance);
+		IntersectCharacter(StartLaser, EndLaser, EndLaser, GameClient()->m_Snap.m_LocalClientId);
+
+		if(!GameClient()->m_AutoUnfreeze.HitCharacter(StartLaser, EndLaser, TargetPos, 28.0f, nullptr, &TargetPos))
 			continue;
 
 		if(Collision()->IntersectLine(m_Pos, TargetPos, nullptr, nullptr) > 0)

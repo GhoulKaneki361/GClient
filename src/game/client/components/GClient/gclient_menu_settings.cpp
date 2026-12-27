@@ -1021,6 +1021,12 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 				g_Config.m_ClAutoUnFreezeLaserFriends ^= 1;
 			}
 
+			Right.HSplitTop(20.0f, &Button, &Right);
+			if(DoButton_CheckBox(&g_Config.m_ClAutoUnFreezeLaserWallshots, Localize("Wallshot"), g_Config.m_ClAutoUnFreezeLaserWallshots, &Button))
+			{
+				g_Config.m_ClAutoUnFreezeLaserWallshots ^= 1;
+			}
+
 			Right.x -= 20.0f;
 		}
 
@@ -1128,6 +1134,15 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		//Label.VSplitMid(nullptr, &Label, 20.0f);
 		//Ui()->DoLabel(&Label, Localize("Render"), 20.0f, TEXTALIGN_ML);
 
+		vec2 ScrollOffset = vec2(0.0f, 0.0f);
+		static vec2 PrevScrollOffset = vec2(0.0f, 0.0f);
+
+		static CScrollRegion s_ScrollRegion;
+		CScrollRegionParams ScrollParams;
+		ScrollParams.m_ScrollUnit = 60.0f;
+		ScrollParams.m_ScrollbarMargin = 5.0f;
+		s_ScrollRegion.Begin(&MainView, &ScrollParams);
+
 		MainView.VSplitRight(5.0f, &MainView, nullptr); // Padding for scrollbar
 		MainView.VSplitLeft(5.0f, nullptr, &MainView); // Padding for scrollbar
 
@@ -1138,7 +1153,24 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		Left.HSplitTop(5.0f, &Button, &Left);
 		Right.HSplitTop(5.0f, &Button, &Right);
 
-		s_SectionBoxes.push_back(Left);
+		static std::vector<CUIRect> s_SectionBoxesVisuals;
+		for(CUIRect &Section : s_SectionBoxesVisuals)
+		{
+			float Padding = MarginBetweenViews * 0.6666f;
+			Section.w += Padding;
+			Section.h += Padding;
+			Section.x -= Padding * 0.50f;
+			Section.y -= Padding * 0.50f;
+			Section.y -= PrevScrollOffset.y - ScrollOffset.y;
+			Section.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), IGraphics::CORNER_ALL, 10.0f);
+		}
+		PrevScrollOffset = ScrollOffset;
+		s_SectionBoxesVisuals.clear();
+
+		Left.HSplitTop(10.0f, &Button, &Left);
+		Right.HSplitTop(10.0f, &Button, &Right);
+
+		s_SectionBoxesVisuals.push_back(Left);
 		Ui()->DoLabel_AutoLineSize(Localize("Weapon Lines"), HeadlineFontSize,
 			TEXTALIGN_ML, &Left, HeadlineHeight);
 	
@@ -1166,10 +1198,10 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		Left.HSplitTop(20.0f, &Button, &Left);
 		Ui()->DoScrollbarOption(&g_Config.m_ClRenderWeaponLinesAlpha, &g_Config.m_ClRenderWeaponLinesAlpha, &Button, Localize("Alpha"), 1, 100);			
 
-		s_SectionBoxes.back().h = Left.y - s_SectionBoxes.back().y;
+		s_SectionBoxesVisuals.back().h = Left.y - s_SectionBoxesVisuals.back().y;
 
 		Left.HSplitTop(25.0f, &Button, &Left);
-		s_SectionBoxes.push_back(Left);
+		s_SectionBoxesVisuals.push_back(Left);
 		Ui()->DoLabel_AutoLineSize(Localize("Trajectory"), HeadlineFontSize,
 			TEXTALIGN_ML, &Left, HeadlineHeight);
 	
@@ -1198,17 +1230,12 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		Ui()->DoScrollbarOption(&g_Config.m_ClRenderTrajectoryAlpha, &g_Config.m_ClRenderTrajectoryAlpha, &Button, Localize("Alpha"), 1, 100);			
 
 
-		s_SectionBoxes.back().h = Left.y - s_SectionBoxes.back().y;
+		s_SectionBoxesVisuals.back().h = Left.y - s_SectionBoxesVisuals.back().y;
 
-		s_SectionBoxes.push_back(Right);
-		Ui()->DoLabel_AutoLineSize(Localize("Render"), HeadlineFontSize,
+		s_SectionBoxesVisuals.push_back(Right);
+		Ui()->DoLabel_AutoLineSize(Localize("Predict"), HeadlineFontSize,
 			TEXTALIGN_ML, &Right, HeadlineHeight);
 
-		Right.HSplitTop(20.0f, &Button, &Right);
-		if(DoButton_CheckBox(&g_Config.m_ClRenderSmokeTrail, Localize("Smoke Trail"), g_Config.m_ClRenderSmokeTrail, &Button))
-		{
-			g_Config.m_ClRenderSmokeTrail ^= 1;
-		}		
 		Right.HSplitTop(20.0f, &Button, &Right);
 		if(DoButton_CheckBox(&g_Config.m_ClPredictionPositions, Localize("Show Predict Position"), g_Config.m_ClPredictionPositions, &Button))
 		{
@@ -1220,10 +1247,50 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 			Ui()->DoScrollbarOption(&g_Config.m_ClPredictionPositionsTicks, &g_Config.m_ClPredictionPositionsTicks, &Button, Localize("Max Prediction Ticks"), 1, 150);			
 		}
 
-		s_SectionBoxes.back().h = Right.y - s_SectionBoxes.back().y;
+		s_SectionBoxesVisuals.back().h = Right.y - s_SectionBoxesVisuals.back().y;
 
 		Right.HSplitTop(25.0f, &Button, &Right);
-		s_SectionBoxes.push_back(Right);
+		s_SectionBoxesVisuals.push_back(Right);
+		Ui()->DoLabel_AutoLineSize(Localize("Tee Trails"), HeadlineFontSize,
+			TEXTALIGN_ML, &Right, HeadlineHeight);
+
+		Right.HSplitTop(20.0f, &Button, &Right);
+		if(DoButton_CheckBox(&g_Config.m_ClRenderEffectTrail, Localize("Enable"), g_Config.m_ClRenderEffectTrail, &Button))
+		{
+			g_Config.m_ClRenderEffectTrail ^= 1;
+		}
+
+		if(g_Config.m_ClRenderEffectTrail)
+		{
+			const std::string TrailList[] = { "Smoke", "Projectile Dot", "Ninja" };
+
+			Right.HSplitTop(20.0f, &Button, &Right);
+			char aBuf[64];
+			str_format(aBuf, sizeof(aBuf), "Type: %s", TrailList[g_Config.m_ClRenderCurrentTrail].c_str());	
+			if(DoButton_CheckBox_Number(&g_Config.m_ClRenderCurrentTrail, aBuf, g_Config.m_ClRenderCurrentTrail, &Button))
+			{
+				if(g_Config.m_ClRenderCurrentTrail == 2)
+					g_Config.m_ClRenderCurrentTrail = 0;
+				else
+					g_Config.m_ClRenderCurrentTrail++;
+			}
+
+			Right.HSplitTop(20.0f, &Button, &Right);
+			if(DoButton_CheckBox(&g_Config.m_ClRenderCurrentTrailOnOthers, Localize("Others"), g_Config.m_ClRenderCurrentTrailOnOthers, &Button))
+			{
+				g_Config.m_ClRenderCurrentTrailOnOthers ^= 1;
+			}	
+
+			static CButtonContainer s_StartColor;
+			const ColorRGBA GreenDefault(0.78f, 1.0f, 0.8f, 1.0f);
+			DoLine_ColorPicker(&s_StartColor, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &Right, Localize("Color"), &g_Config.m_ClRenderColorTrain, GreenDefault, false);
+
+		}
+
+		s_SectionBoxesVisuals.back().h = Right.y - s_SectionBoxesVisuals.back().y;
+
+		Right.HSplitTop(25.0f, &Button, &Right);
+		s_SectionBoxesVisuals.push_back(Right);
 		Ui()->DoLabel_AutoLineSize(Localize("ArrayList"), HeadlineFontSize,
 			TEXTALIGN_ML, &Right, HeadlineHeight);
 
@@ -1233,15 +1300,26 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 			g_Config.m_ClRenderFunctionList ^= 1;
 		}
 
-		static CButtonContainer s_StartColor, s_EndColor;
-		ColorRGBA GreenDefault(0.78f, 1.0f, 0.8f, 1.0f);
-		DoLine_ColorPicker(&s_StartColor, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &Right, Localize("Start Color"), &g_Config.m_ClRenderFunctionListStartColor, GreenDefault, false);
-		DoLine_ColorPicker(&s_EndColor, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &Right, Localize("End Color"), &g_Config.m_ClRenderFunctionListEndColor, GreenDefault, false);
+		if(g_Config.m_ClRenderFunctionList)
+		{
+			static CButtonContainer s_Color;
+			ColorRGBA GreenDefault(0.78f, 1.0f, 0.8f, 1.0f);
+			DoLine_ColorPicker(&s_Color, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &Right, Localize("Color"), &g_Config.m_ClRenderFunctionListColor, GreenDefault, false);
 
-		s_SectionBoxes.back().h = Right.y - s_SectionBoxes.back().y;
+			Right.HSplitTop(20.0f, &Button, &Right);
+			Ui()->DoScrollbarOption(&g_Config.m_ClRenderFunctionListFontSize, &g_Config.m_ClRenderFunctionListFontSize, &Button, Localize("Font Size"), 1, 10);
+
+			Right.HSplitTop(20.0f, &Button, &Right);
+			if(DoButton_CheckBox(&g_Config.m_ClRenderFunctionListRainbow, Localize("Rainbow"), g_Config.m_ClRenderFunctionListRainbow, &Button))
+			{
+				g_Config.m_ClRenderFunctionListRainbow ^= 1;
+			}
+		}
+
+		s_SectionBoxesVisuals.back().h = Right.y - s_SectionBoxesVisuals.back().y;
 
 		Right.HSplitTop(25.0f, &Button, &Right);
-		s_SectionBoxes.push_back(Right);
+		s_SectionBoxesVisuals.push_back(Right);
 		Ui()->DoLabel_AutoLineSize(Localize("Spectator List"), HeadlineFontSize,
 			TEXTALIGN_ML, &Right, HeadlineHeight);
 
@@ -1251,10 +1329,23 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 			g_Config.m_ClDrawSpectatorList ^= 1;
 		}
 
-		s_SectionBoxes.back().h = Right.y - s_SectionBoxes.back().y;
+		if(g_Config.m_ClDrawSpectatorList)
+		{
+			static CButtonContainer s_Color;
+			ColorRGBA GreenDefault(0.78f, 1.0f, 0.8f, 1.0f);
+			DoLine_ColorPicker(&s_Color, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &Right, Localize("Color"), &g_Config.m_ClSpectatorListColor, GreenDefault, false);
+
+			Right.HSplitTop(20.0f, &Button, &Right);
+			if(DoButton_CheckBox(&g_Config.m_ClSpectatorListRainbow, Localize("Rainbow"), g_Config.m_ClSpectatorListRainbow, &Button))
+			{
+				g_Config.m_ClSpectatorListRainbow ^= 1;
+			}
+		}
+
+		s_SectionBoxesVisuals.back().h = Right.y - s_SectionBoxesVisuals.back().y;
 
 		Right.HSplitTop(25.0f, &Button, &Right);
-		s_SectionBoxes.push_back(Right); 
+		s_SectionBoxesVisuals.push_back(Right); 
 		Ui()->DoLabel_AutoLineSize(Localize("Optimization"), HeadlineFontSize,
 			TEXTALIGN_ML, &Right, HeadlineHeight);
 
@@ -1289,7 +1380,7 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 		}
 
 
-		s_SectionBoxes.back().h = Right.y - s_SectionBoxes.back().y;
+		s_SectionBoxesVisuals.back().h = Right.y - s_SectionBoxesVisuals.back().y;
 		
 		/*
 		//CUIRect Trail;
@@ -1345,6 +1436,15 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 			g_Config.m_ClRenderDontDrawExplosionSmoke ^= 1;
 		}	
 		*/	
+
+		CUIRect ScrollRegion;
+		ScrollRegion.x = MainView.x;
+		ScrollRegion.y = std::max(Left.y, Right.y) + 5.0f * 2.0f;
+		ScrollRegion.w = MainView.w;
+		ScrollRegion.h = 0.0f;
+		s_ScrollRegion.AddRect(ScrollRegion);
+
+		s_ScrollRegion.End();
 		
 	}
 	else if(s_CurTab == GCLIENT_TAB_TAS)
@@ -1586,7 +1686,6 @@ void CMenus::RenderSettingsGClient(CUIRect MainView)
 			g_Config.m_ClTasAutoForward ^= 1;
 		}
 
-		Right.HSplitTop(20.0f, &Button, &Right);
 		Right.HSplitTop(20.0f, &Button, &Right);
 		if(DoButton_CheckBox(&g_Config.m_ClTasPauseAfterBack, Localize("Auto Pause"), g_Config.m_ClTasPauseAfterBack, &Button))
 		{

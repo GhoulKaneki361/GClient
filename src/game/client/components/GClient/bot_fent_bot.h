@@ -51,6 +51,7 @@ class CFentBot : public CComponent
         int Sizeof() const { return sizeof(*this); }
 
         void OnInit() override;
+	    void OnUpdate() override;
 
         void DoWay();
         void StartSearchWay();

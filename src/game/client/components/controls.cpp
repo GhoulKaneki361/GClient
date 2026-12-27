@@ -1022,6 +1022,7 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 			GameClient()->m_aClients[i].m_RenderPos = mix(vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderPrev.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderPrev.m_Y), vec2(GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderCur.m_X, GameClient()->m_TasRecorder.m_PlayersRenderData[i].m_TasRenderCur.m_Y), GameClient()->m_TasRecorder.PreviewIntra());
 			GameClient()->m_PredictedWorld.CopyWorld(GameClient()->m_TasRecorder.m_TasWorld.get());
 		}
+
 	}
 
 	if((GameClient()->m_TasRecorder.IsInWorld() && !ForceTAS) /* || GameClient()->m_SilentSpec.Active() */)
@@ -1080,12 +1081,6 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 
 	m_aLastData[g_Config.m_ClDummy].m_PlayerFlags = m_aInputData[g_Config.m_ClDummy].m_PlayerFlags;
 
-	if(GameClient()->m_SilentSpec.Active())
-	{
-		mem_copy(pData, &m_aSavedData[g_Config.m_ClDummy], sizeof(m_aSavedData[0]));
-		return sizeof(m_aSavedData[0]);
-	}
-
 	if(GameClient()->m_TasRecorder.IsPlaying() && GameClient()->m_TasRecorder.CanDoTas())
 	{
 		GameClient()->m_TasRecorder.PlaybackTick(&m_aInputData[g_Config.m_ClDummy], &GameClient()->m_DummyInput);
@@ -1100,6 +1095,12 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 
 		mem_copy(pData, &m_aInputData[g_Config.m_ClDummy], sizeof(m_aInputData[0]));
 		return sizeof(m_aInputData[0]);
+	}
+
+	if(GameClient()->m_SilentSpec.Active())
+	{
+		mem_copy(pData, &m_aSavedData[g_Config.m_ClDummy], sizeof(m_aSavedData[0]));
+		return sizeof(m_aSavedData[0]);
 	}
 
 	// we freeze the input if chat or menu is activated
@@ -1219,10 +1220,10 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 						}
 					}
 				}
-				
+
 				m_aInputData[!g_Config.m_ClDummy] = *pDummyInput;
 			}
-			
+
 			if(g_Config.m_ClDummyHookSave)
 			{
 				CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
@@ -1238,10 +1239,10 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 
 				if(m_Core.back().m_FreezeEnd != 0 && CanHook)
 				{
-					vec2 HookPos = vec2(0,0);
-					if(CanHookWithAimbot(GameClient()->m_aLocalIds[g_Config.m_ClDummy], &HookPos, (int)!g_Config.m_ClDummy))
+					vec2 HookPos = vec2(0, 0);
+					if(CanHookWithAimbot(GameClient()->m_aLocalIds[g_Config.m_ClDummy], &HookPos, (int)!g_Config.m_ClDummy, true))
 					{
-						vec2 Dir = HookPos;
+						const vec2 Dir = HookPos - DummyPos;
 						pDummyInput->m_TargetX = (int)Dir.x;
 						pDummyInput->m_TargetY = (int)Dir.y;
 						pDummyInput->m_Hook = 1;
@@ -1280,6 +1281,7 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 				m_aInputData[!g_Config.m_ClDummy] = *pDummyInput;
 			}
 
+			GameClient()->m_DummyAutoUnfreeze.DummyAutoUnfreeze();
 		}
 
 		if(g_Config.m_ClDummyControl)
@@ -1553,8 +1555,6 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 					m_aInputData[g_Config.m_ClDummy].m_Hook = 1;
 				}
 			}
-				
-			
 		}
 
 		if(g_Config.m_ClAntiAfk)

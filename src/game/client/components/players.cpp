@@ -106,7 +106,13 @@ float CPlayers::GetPlayerTargetAngle(
 		return angle(vec2(Input.m_TargetX, Input.m_TargetY));
 	}
 
-	if(g_Config.m_ClFakeAim && GameClient()->m_aLocalIds[g_Config.m_ClDummy] == ClientId)
+	if(GameClient()->m_TasRecorder.IsPlaying() && GameClient()->m_aLocalIds[g_Config.m_ClDummy] == ClientId)
+	{
+		const CNetObj_PlayerInput &Input = GameClient()->m_Controls.m_aInputData[g_Config.m_ClDummy];
+		return angle(vec2(Input.m_TargetX, Input.m_TargetY));
+	}
+
+	if((g_Config.m_ClFakeAim && g_Config.m_ClShowFakeAim) && GameClient()->m_aLocalIds[g_Config.m_ClDummy] == ClientId)
 	{
 		const CNetObj_DDNetCharacter *pExtendedData = &GameClient()->m_Snap.m_aCharacters[ClientId].m_ExtendedData;
 		const CNetObj_DDNetCharacter *pPrevExtendedData = GameClient()->m_Snap.m_aCharacters[ClientId].m_pPrevExtendedData;
