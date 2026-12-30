@@ -20,7 +20,6 @@ void CControls::HookSpammer()
         }
 		else
         {
-
             if(g_Config.m_ClFakeAim)
             {
                 m_aInputData[g_Config.m_ClDummy].m_TargetX = (int)m_aMousePos[g_Config.m_ClDummy].x;

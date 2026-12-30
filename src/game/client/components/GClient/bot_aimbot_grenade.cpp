@@ -13,6 +13,7 @@
 #include <cstdio>
 
 #include <game/client/prediction/entities/character.h>
+#include <game/client/prediction/gameworld.h>
 
 #define lifetime GameClient()->m_aTuning[g_Config.m_ClDummy].m_GrenadeLifetime              // 2.0f
 #define curvature GameClient()->m_aTuning[g_Config.m_ClDummy].m_GrenadeCurvature            // 7.0f
@@ -51,9 +52,8 @@ vec2 CControls::GetPlayer(double *RecAngle){ // now we add the Highangles to thi
 	vec2 MousePos = (g_Config.m_ClGrenadeAimbotPriority == 2) ? m_aMousePos[g_Config.m_ClDummy] : vec2(0,0);	
 	float Range = 100000.f;
 	int ID = -1;
-		
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+	CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+	for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		int i = player->GetId();
 		if(i == local_id)

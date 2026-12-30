@@ -37,8 +37,8 @@ int CControls::GetWeaponAimbot(int Weapon)
     {		
 		float Range = 1337.0f * 1337.0f;
 		
-		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+		CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+		for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 		{
 			const int i = player->GetId();
 			if(i == GameClient()->m_Snap.m_LocalClientId)
@@ -69,7 +69,7 @@ int CControls::GetWeaponAimbot(int Weapon)
 				continue;
 
 			const float Distance = distance(TargetPos, m_Pos);
-			if(Distance > GameClient()->m_aTuning[g_Config.m_ClDummy].GetWeaponDistance(Weapon) + 28.0f * 0.5f)
+			if(Distance > (GameClient()->m_aTuning[g_Config.m_ClDummy].GetWeaponDistance(Weapon) + 28.0f) * 0.5f)
 				continue;
 
 			if(m_AimbotFriend[Weapon] && GameClient()->Friends()->IsFriend(GameClient()->m_aClients[i].m_aName, GameClient()->m_aClients[i].m_aClan, true))
@@ -155,8 +155,8 @@ void CControls::TaserAimbot()
 		float Range = 100000.f;
 		int ID = -1;
 		
-		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+		CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+		for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 		{
 			int i = player->GetId();
 			if(i == GameClient()->m_Snap.m_LocalClientId)
@@ -234,8 +234,8 @@ int CControls::GetHookAimbotID()
 	int ID = -1;
 	float Range = 100000.f;
 	
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_GameWorld.FindFirst(GameClient()->m_GameWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+	CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+	for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		const int i = player->GetId();
 		if(i == GameClient()->m_Snap.m_LocalClientId)
@@ -389,8 +389,8 @@ void CControls::AutoHammer()
 
 	float Range = 100.0f;
 
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+	CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+	for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		int i = player->GetId();
 		if(i == GameClient()->m_Snap.m_LocalClientId)
@@ -411,8 +411,8 @@ void CControls::AutoHammer()
 		if(IsOneSolo || IsOneSpec)
 			continue;
 
-		if(m_Pos.y < TargetPos.y)
-			continue;
+		//if(tCharacter->m_Predicted.m_Pos.y < pCharacter->m_Predicted.m_Pos.y)
+		//	continue;
 
 		if(player->Core()->m_FreezeEnd > 0 || player->Core()->m_DeepFrozen)
 			continue;
@@ -420,8 +420,32 @@ void CControls::AutoHammer()
 		if((!GameClient()->m_Teams.SameTeam(GameClient()->m_Snap.m_LocalClientId, i)))
 			continue;
 
-		float Distance = distance(TargetPos, m_Pos);
-		if(Distance > 28.0f)
+		const float Distance = distance(TargetPos, m_Pos);
+		const float HammerDistance = ((28.0f * 0.5f) + 28.0f) * 0.5f;
+		if(Distance > HammerDistance)
+			continue;
+
+		vec2 Dir;
+		if(length(pCharacter->m_Predicted.m_Pos - tCharacter->m_Predicted.m_Pos) > 0.0f)
+			Dir = normalize(pCharacter->m_Predicted.m_Pos - tCharacter->m_Predicted.m_Pos);
+		else
+			Dir = vec2(0.f, -1.f);
+
+		float Strength = GameClient()->m_aTuning[g_Config.m_ClDummy].m_HammerStrength;
+
+		vec2 Temp = pCharacter->m_Predicted.m_Vel + normalize(Dir + vec2(0.f, -1.1f)) * 10.0f;
+		Temp -= pCharacter->m_Predicted.m_Vel;
+
+		vec2 Force = vec2(0.f, -1.0f) + Temp;
+		Force *= Strength;
+
+		const vec2 HammerVel = pCharacter->m_Predicted.m_Vel + Force;
+		CCharacterCore Core = pCharacter->m_Predicted;
+		Core.m_Vel = HammerVel;
+
+		std::vector<CCharacterCore> TargetArray(30);
+		PredictPosition(i, 30, Core, TargetArray.data());
+		if(!(TargetArray.back().m_FreezeEnd > 0 || TargetArray.back().m_DeepFrozen))
 			continue;
 		
 		if(Distance < Range)
@@ -500,14 +524,7 @@ vec2 CControls::GetEdgeAim(int TargetID, int Weapon, bool ItsHook, int Dummy)
 
 void CControls::Aimbot()
 {
-    int CurrentWeapon = GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_ActiveWeapon;
-	
-	//static vec2 MouseMovePos = vec2(0,0);
-	//static bool MouseMoved = false;	
-	
-	//static vec2 MouseMovePos = vec2(0, 0);
-	//static bool ItsHook = false;
-	
+    const int CurrentWeapon = GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_ActiveWeapon;
 	if(CanFire())
 	{
 		if(g_Config.m_ClAutoHammer && CurrentWeapon == WEAPON_HAMMER)

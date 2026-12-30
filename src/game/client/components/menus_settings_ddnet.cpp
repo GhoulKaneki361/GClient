@@ -497,15 +497,16 @@ CUi::EPopupMenuFunctionResult CMenus::TasPopupMapPicker(void *pContext, CUIRect 
 
 void CMenus::CPopupMapPickerContext::TasListPopulate()
 {
-    char aExePath[IO_MAX_PATH_LENGTH];
-    if(fs_executable_path(aExePath, sizeof(aExePath)) != 0 || fs_parent_dir(aExePath) != 0)
-        return;
-    //if(fs_parent_dir(aExePath) != 0)
+    //char aExePath[IO_MAX_PATH_LENGTH];
+    //if(fs_executable_path(aExePath, sizeof(aExePath)) != 0 || fs_parent_dir(aExePath) != 0)
     //    return;
+
+    char aTasFolder[IO_MAX_PATH_LENGTH];
+    m_pMenus->Storage()->GetCompletePath(IStorage::TYPE_SAVE, "GClient", aTasFolder, sizeof(aTasFolder));
 
     m_vMaps.clear();
     char aTemp[IO_MAX_PATH_LENGTH];
-    str_format(aTemp, sizeof(aTemp), "%s/Records", aExePath);
+    str_format(aTemp, sizeof(aTemp), "%s/TAS Records", aTasFolder);
 
     fs_listdir_fileinfo(aTemp, TasListFetchCallback, IStorage::TYPE_ABSOLUTE, this);
 

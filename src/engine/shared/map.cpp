@@ -40,6 +40,11 @@ const char *CMap::GetDataString(int Index)
 	return m_DataFile.GetDataString(Index);
 }
 
+std::optional<std::vector<const char *>> CMap::GetDataStringArray(int Index)
+{
+	return m_DataFile.GetDataStringArray(Index);
+}
+
 void CMap::UnloadData(int Index)
 {
 	m_DataFile.UnloadData(Index);
@@ -100,11 +105,16 @@ bool CMap::Load(const char *pFullName, IStorage *pStorage, const char *pPath, in
 		return false;
 	}
 
+	// Replace map items for old versions with items compatible with latest version to avoid version checks when using the map items.
+	if(!UpgradeAndValidateInfoItems(NewDataFile))
+	{
+		return false;
+	}
+
 	int GroupsStart, GroupsNum, LayersStart, LayersNum;
 	NewDataFile.GetType(MAPITEMTYPE_GROUP, &GroupsStart, &GroupsNum);
 	NewDataFile.GetType(MAPITEMTYPE_LAYER, &LayersStart, &LayersNum);
 
-	// Replace map items for old versions with items compatible with latest version to avoid version checks when using the map items.
 	// Ensure that we have a game layer and game group.
 	const CMapItemLayerTilemap *pGameLayer = nullptr;
 	std::set<int> UsedLayerItemIndices;
@@ -281,6 +291,45 @@ bool CMap::ValidateMapVersion(CDataFileReader &NewDataFile)
 	return true;
 }
 
+bool CMap::UpgradeAndValidateInfoItems(CDataFileReader &NewDataFile)
+{
+	int InfoItemIndex, InfoItemNum;
+	NewDataFile.GetType(MAPITEMTYPE_INFO, &InfoItemIndex, &InfoItemNum);
+	if(InfoItemNum == 0)
+	{
+		return true;
+	}
+	if(InfoItemNum > 1)
+	{
+		log_error("map/load", "Map has multiple info items (%d).", InfoItemNum);
+		return false;
+	}
+	const size_t InfoItemSize = NewDataFile.GetItemSize(InfoItemIndex);
+	if(InfoItemSize < sizeof(CMapItemInfo))
+	{
+		log_error("map/load", "Info item is truncated (size %" PRIzu ").", InfoItemSize);
+		return false;
+	}
+	const CMapItemInfo *pInfo = static_cast<CMapItemInfo *>(NewDataFile.GetItem(InfoItemIndex));
+	if(pInfo->m_Version != 1)
+	{
+		log_error("map/load", "Info item has unsupported version %d.", pInfo->m_Version);
+		return false;
+	}
+	if(InfoItemSize < sizeof(CMapItemInfoSettings))
+	{
+		// The settings data index was added without incrementing the version.
+		CMapItemInfoSettings UpgradedInfo;
+		mem_copy(&UpgradedInfo, pInfo, sizeof(CMapItemInfo));
+		UpgradedInfo.m_Settings = -1;
+		if(!NewDataFile.OverrideItemData(InfoItemIndex, &UpgradedInfo, sizeof(UpgradedInfo)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 bool CMap::ExtractTiles(CTile *pDest, size_t DestSize, const CTile *pSrc, size_t SrcSize)
 {
 	size_t DestIndex = 0;
@@ -320,14 +369,14 @@ bool CMap::ExtractTiles(CTile *pDest, size_t DestSize, const CTile *pSrc, size_t
 
 static bool EnsureTileLayerProperties(int GroupIndex, int LayerIndex, CMapItemLayerTilemap &LayerTilemap)
 {
-	if(LayerTilemap.m_Width < 2)
+	if(!in_range(LayerTilemap.m_Width, 2, MAX_TILE_LAYER_DIMENSION))
 	{
 		log_error("map/load", "Tile layer %d in group %d has invalid width %d.",
 			LayerIndex, GroupIndex, LayerTilemap.m_Width);
 		return false;
 	}
 
-	if(LayerTilemap.m_Height < 2)
+	if(!in_range(LayerTilemap.m_Height, 2, MAX_TILE_LAYER_DIMENSION))
 	{
 		log_error("map/load", "Tile layer %d in group %d has invalid height %d.",
 			LayerIndex, GroupIndex, LayerTilemap.m_Height);

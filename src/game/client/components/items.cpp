@@ -755,37 +755,45 @@ void CItems::OnRender()
 
 	if(UsePredicted && !GameClient()->m_TasRecorder.IsInWorld())
 	{
-		for(auto *pProj = (CProjectile *)GameClient()->m_PrevPredictedWorld.FindFirst(CGameWorld::ENTTYPE_PROJECTILE); pProj; pProj = (CProjectile *)pProj->NextEntity())
 		{
-			if(!IsSuper && pProj->m_Number > 0 && pProj->m_Number < (int)aSwitchers.size() && !aSwitchers[pProj->m_Number].m_aStatus[SwitcherTeam] && (pProj->m_Explosive ? BlinkingProjEx : BlinkingProj))
-				continue;
-
-			CProjectileData Data = pProj->GetData();
-			RenderProjectile(&Data, pProj->GetId(), ScreenRectProjectile);
-		}
-		for(CEntity *pEnt = GameClient()->m_PrevPredictedWorld.FindFirst(CGameWorld::ENTTYPE_LASER); pEnt; pEnt = pEnt->NextEntity())
-		{
-			auto *const pLaser = dynamic_cast<CLaser *>(pEnt);
-			if(!pLaser || pLaser->GetOwner() < 0 || !GameClient()->m_aClients[pLaser->GetOwner()].m_IsPredictedLocal)
-				continue;
-			CLaserData Data = pLaser->GetData();
-			if(!IsLaserInside(Data))
-				continue;
-			RenderLaser(&Data, true);
-		}
-		for(auto *pPickup = (CPickup *)GameClient()->m_PrevPredictedWorld.FindFirst(CGameWorld::ENTTYPE_PICKUP); pPickup; pPickup = (CPickup *)pPickup->NextEntity())
-		{
-			if(!IsSuper && pPickup->m_Layer == LAYER_SWITCH && pPickup->m_Number > 0 && pPickup->m_Number < (int)aSwitchers.size() && !aSwitchers[pPickup->m_Number].m_aStatus[SwitcherTeam] && BlinkingPickup)
-				continue;
-
-			if(pPickup->InDDNetTile())
+			CGameWorld::CEntityIterator Iterator(&GameClient()->m_PrevPredictedWorld, CGameWorld::ENTTYPE_PROJECTILE);
+			while(CProjectile *pProj = static_cast<CProjectile *>(Iterator.Next()))
 			{
-				if(auto *pPrev = (CPickup *)GameClient()->m_PrevPredictedWorld.GetEntity(pPickup->GetId(), CGameWorld::ENTTYPE_PICKUP))
+				if(!IsSuper && pProj->m_Number > 0 && pProj->m_Number < (int)aSwitchers.size() && !aSwitchers[pProj->m_Number].m_aStatus[SwitcherTeam] && (pProj->m_Explosive ? BlinkingProjEx : BlinkingProj))
+					continue;
+
+				CProjectileData Data = pProj->GetData();
+				RenderProjectile(&Data, pProj->GetId(), ScreenRectProjectile);
+			}
+		}
+		{
+			CGameWorld::CEntityIterator Iterator(&GameClient()->m_PrevPredictedWorld, CGameWorld::ENTTYPE_LASER);
+			while(CLaser *pLaser = static_cast<CLaser *>(Iterator.Next()))
+			{
+				if(pLaser->GetOwner() < 0 || !GameClient()->m_aClients[pLaser->GetOwner()].m_IsPredictedLocal)
+					continue;
+				CLaserData Data = pLaser->GetData();
+				if(!IsLaserInside(Data))
+					continue;
+				RenderLaser(&Data, true);
+			}
+		}
+		{
+			CGameWorld::CEntityIterator Iterator(&GameClient()->m_PrevPredictedWorld, CGameWorld::ENTTYPE_PICKUP);
+			while(CPickup *pPickup = static_cast<CPickup *>(Iterator.Next()))
+			{
+				if(!IsSuper && pPickup->m_Layer == LAYER_SWITCH && pPickup->m_Number > 0 && pPickup->m_Number < (int)aSwitchers.size() && !aSwitchers[pPickup->m_Number].m_aStatus[SwitcherTeam] && BlinkingPickup)
+					continue;
+
+				if(pPickup->InDDNetTile())
 				{
-					CNetObj_Pickup Data, Prev;
-					pPickup->FillInfo(&Data);
-					pPrev->FillInfo(&Prev);
-					RenderPickup(&Prev, &Data, true, pPickup->Flags());
+					if(auto *pPrev = (CPickup *)GameClient()->m_PrevPredictedWorld.GetEntity(pPickup->GetId(), CGameWorld::ENTTYPE_PICKUP))
+					{
+						CNetObj_Pickup Data, Prev;
+						pPickup->FillInfo(&Data);
+						pPrev->FillInfo(&Prev);
+						RenderPickup(&Prev, &Data, true, pPickup->Flags());
+					}
 				}
 			}
 		}
@@ -807,45 +815,54 @@ void CItems::OnRender()
 
 		aSwitchers = GameClient()->m_TasRecorder.m_TasWorld->m_Core.m_vSwitchers;
 
-		for(auto *pProj = (CProjectile *)GameClient()->m_TasRecorder.m_TasWorld->FindFirst(CGameWorld::ENTTYPE_PROJECTILE); pProj; pProj = (CProjectile *)pProj->NextEntity())
 		{
-			if(!IsSuper && pProj->m_Number > 0 && pProj->m_Number < (int)aSwitchers.size() && !aSwitchers[pProj->m_Number].m_aStatus[SwitcherTeam] && (pProj->m_Explosive ? BlinkingProjEx : BlinkingProj))
-				continue;
-
-			CProjectileData Data = pProj->GetData();
-			RenderTasProjectile(&Data, pProj->GetId());
-
-			bool IsOtherTeam = GameClient()->IsOtherTeam(pProj->GetOwner());
-			if(pProj->m_LastRenderTick <= 0 && (pProj->m_Type != WEAPON_SHOTGUN || (!pProj->m_Freeze && !pProj->m_Explosive)) // skip ddrace shotgun bullets
-				&& (pProj->m_Type == WEAPON_SHOTGUN || absolute(length(pProj->m_Direction) - 1.f) < 0.02f) // workaround to skip grenades on ball mod
-				&& (pProj->GetOwner() < 0 || IsOtherTeam)) // skip locally predicted projectiles
+			CGameWorld::CEntityIterator Iter(GameClient()->m_TasRecorder.m_TasWorld.get(), GameClient()->m_PredictedWorld.ENTTYPE_PROJECTILE);
+			for(Iter; CProjectile *pProj = dynamic_cast<CProjectile *>(Iter.Next());)
 			{
-				ReconstructSmokeTrail(&Data, pProj->m_DestroyTick);
+				if(!IsSuper && pProj->m_Number > 0 && pProj->m_Number < (int)aSwitchers.size() && !aSwitchers[pProj->m_Number].m_aStatus[SwitcherTeam] && (pProj->m_Explosive ? BlinkingProjEx : BlinkingProj))
+					continue;
+
+				CProjectileData Data = pProj->GetData();
+				RenderTasProjectile(&Data, pProj->GetId());
+
+				bool IsOtherTeam = GameClient()->IsOtherTeam(pProj->GetOwner());
+				if(pProj->m_LastRenderTick <= 0 && (pProj->m_Type != WEAPON_SHOTGUN || (!pProj->m_Freeze && !pProj->m_Explosive)) // skip ddrace shotgun bullets
+					&& (pProj->m_Type == WEAPON_SHOTGUN || absolute(length(pProj->m_Direction) - 1.f) < 0.02f) // workaround to skip grenades on ball mod
+					&& (pProj->GetOwner() < 0 || IsOtherTeam)) // skip locally predicted projectiles
+				{
+					ReconstructSmokeTrail(&Data, pProj->m_DestroyTick);
+				}
+				pProj->m_LastRenderTick = GameClient()->m_TasRecorder.m_TasWorld->GameTick();
+				if(!IsOtherTeam)
+					continue;
 			}
-			pProj->m_LastRenderTick = GameClient()->m_TasRecorder.m_TasWorld->GameTick();
-			if(!IsOtherTeam)
-				continue;
-
 		}
-		for(CEntity *pEnt = GameClient()->m_TasRecorder.m_TasWorld->FindFirst(CGameWorld::ENTTYPE_LASER); pEnt; pEnt = pEnt->NextEntity())
-		{
-			auto *const pLaser = dynamic_cast<CLaser *>(pEnt);
-			if(!pLaser)
-				continue;
-			CLaserData Data = pLaser->GetData();
-			RenderTasLaser(&Data, false);
-		}
-		for(auto *pPickup = (CPickup *)GameClient()->m_TasRecorder.m_TasWorld->FindFirst(CGameWorld::ENTTYPE_PICKUP); pPickup; pPickup = (CPickup *)pPickup->NextEntity())
-		{
-			if(!IsSuper && pPickup->m_Layer == LAYER_SWITCH && pPickup->m_Number > 0 && pPickup->m_Number < (int)aSwitchers.size() && !aSwitchers[pPickup->m_Number].m_aStatus[SwitcherTeam] && BlinkingPickup)
-				continue;
 
-			if(auto *pPrev = (CPickup *)GameClient()->m_TasRecorder.m_TasWorld->GetEntity(pPickup->GetId(), CGameWorld::ENTTYPE_PICKUP))
+		{
+			CGameWorld::CEntityIterator Iter(GameClient()->m_TasRecorder.m_TasWorld.get(), GameClient()->m_PredictedWorld.ENTTYPE_LASER);
+			for(Iter; CLaser *pLaser = dynamic_cast<CLaser *>(Iter.Next());)
 			{
-				CNetObj_Pickup Data, Prev;
-				pPickup->FillInfo(&Data);
-				pPrev->FillInfo(&Prev);
-				RenderTasPickup(&Prev, &Data, true, pPickup->Flags());
+				if(!pLaser)
+					continue;
+				CLaserData Data = pLaser->GetData();
+				RenderTasLaser(&Data, false);
+			}
+		}
+
+		{
+			CGameWorld::CEntityIterator Iter(GameClient()->m_TasRecorder.m_TasWorld.get(), GameClient()->m_PredictedWorld.ENTTYPE_PICKUP);
+			for(Iter; CPickup *pPickup = dynamic_cast<CPickup *>(Iter.Next());)
+			{
+				if(!IsSuper && pPickup->m_Layer == LAYER_SWITCH && pPickup->m_Number > 0 && pPickup->m_Number < (int)aSwitchers.size() && !aSwitchers[pPickup->m_Number].m_aStatus[SwitcherTeam] && BlinkingPickup)
+					continue;
+
+				if(auto *pPrev = (CPickup *)GameClient()->m_TasRecorder.m_TasWorld->GetEntity(pPickup->GetId(), CGameWorld::ENTTYPE_PICKUP))
+				{
+					CNetObj_Pickup Data, Prev;
+					pPickup->FillInfo(&Data);
+					pPrev->FillInfo(&Prev);
+					RenderTasPickup(&Prev, &Data, true, pPickup->Flags());
+				}
 			}
 		}
 	}

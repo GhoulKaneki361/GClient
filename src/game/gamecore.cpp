@@ -71,7 +71,7 @@ float CTuningParams::GetWeaponDistance(int Weapon) const
 {
 	switch(Weapon)
 	{
-	case WEAPON_HAMMER: return 64.0f;
+	case WEAPON_HAMMER: return 28.0f * 0.5f;
 	case WEAPON_GUN: return 800.0f;
 	case WEAPON_SHOTGUN: return m_LaserReach;
 	case WEAPON_GRENADE: return 0.0f;

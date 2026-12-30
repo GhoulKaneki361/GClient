@@ -45,8 +45,6 @@ void CGClientRender::OnRender()
 		GameClient()->m_Controls.DrawCircle(TargetPos, 14.0f, SUPERMEGACOLOR);
 	}
 
-	GameClient()->m_Controls.DrawFov();
-
 	GameClient()->m_TasRecorder.DrawPlaybackLines();
 
 	GameClient()->m_Controls.DrawFov();
@@ -147,8 +145,8 @@ void CGClientRender::OnRender()
 		if(!Chr)
 			return;
 
-		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+		CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+		for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 		{
 			int i = player->GetId();
 			if(i == LocalID)
@@ -193,68 +191,69 @@ void CGClientRender::OnRender()
 		else
 			m_LaserWorld.CopyWorld(&GameClient()->m_PredictedWorld);
 
-		for(auto *pProj = (CProjectile *)m_LaserWorld.FindFirst(CGameWorld::ENTTYPE_PROJECTILE); pProj; pProj = (CProjectile *)pProj->NextEntity())
+		CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_PROJECTILE);
+		for(Iter; CProjectile *pProj = dynamic_cast<CProjectile *>(Iter.Next());)
 		{
 			if(pProj->m_Number > 0 || pProj->GetOwner() != GameClient()->m_Snap.m_LocalClientId || (!g_Config.m_ClTrajectoryGrenade && pProj->GetType() == WEAPON_GRENADE) || (!g_Config.m_ClTrajectoryGun && pProj->GetType() == WEAPON_GUN))
 				continue;
 
-			CProjectileData Data = pProj->GetData();
-			std::vector<IGraphics::CLineItem> m_Lines = GameClient()->m_Controls.GetProjectileLines(pProj, WEAPON_GRENADE);
+			const CProjectileData Data = pProj->GetData();
+			const std::vector<IGraphics::CLineItem> m_Lines = GameClient()->m_Controls.GetProjectileLines(pProj, WEAPON_GRENADE);
 
-			for(int i = 0; i < m_Lines.size(); i++)
+			for(const IGraphics::CLineItem &Line : m_Lines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(m_Lines[i].m_X0, m_Lines[i].m_Y0), vec2(m_Lines[i].m_X1, m_Lines[i].m_Y1), ColorRGBA(1.0f, 0.0f, 0.0f, Alpha));
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), ColorRGBA(1.0f, 0.0f, 0.0f, Alpha));
 			}
 
 		}
-		for(CEntity *pEnt = m_LaserWorld.FindFirst(CGameWorld::ENTTYPE_LASER); pEnt; pEnt = pEnt->NextEntity())
+		CGameWorld::CEntityIterator IterLaser(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_LASER);
+		for(IterLaser; CLaser *pLaser = dynamic_cast<CLaser *>(IterLaser.Next());)
 		{
-			auto *const pLaser = dynamic_cast<CLaser *>(pEnt);
 			if(!pLaser || pLaser->GetOwner() != GameClient()->m_Snap.m_LocalClientId || (!g_Config.m_ClTrajectoryLaser && pLaser->GetType() == WEAPON_LASER) || (!g_Config.m_ClTrajectoryShotgun && pLaser->GetType() == WEAPON_SHOTGUN))
 				continue;
 
-			CLaserData Data = pLaser->GetData();
-			std::vector<IGraphics::CLineItem> m_Lines = GameClient()->m_AutoUnfreeze.GetLaserLines(Data.m_To, Data.m_To - Data.m_From, pLaser->GetEnergy());
+			const CLaserData Data = pLaser->GetData();
+			const std::vector<IGraphics::CLineItem> m_Lines = GameClient()->m_AutoUnfreeze.GetLaserLines(Data.m_To, Data.m_To - Data.m_From, pLaser->GetEnergy());
 
-			for(int i = 0; i < m_Lines.size(); i++)
+			for(const IGraphics::CLineItem &Line : m_Lines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(m_Lines[i].m_X0, m_Lines[i].m_Y0), vec2(m_Lines[i].m_X1, m_Lines[i].m_Y1), ColorRGBA(1.0f, 0.0f, 0.0f, Alpha));
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), ColorRGBA(1.0f, 0.0f, 0.0f, Alpha));
 			}
 		}
 	}
 
 	if(g_Config.m_ClRenderLaserLines || g_Config.m_ClRenderShotgunLines || g_Config.m_ClRenderGrenadeLines || g_Config.m_ClRenderGunLines)
 	{
+		const int CurrentWeapon = GameClient()->m_Snap.m_aCharacters[GameClient()->m_Snap.m_LocalClientId].m_Cur.m_Weapon;
 		const float Alpha = g_Config.m_ClRenderWeaponLinesAlpha / 100.0f;
 		const ColorRGBA Laser(1.0f, 0.0f, 0.0f, Alpha);
 
-		if(g_Config.m_ClRenderLaserLines && GameClient()->m_Snap.m_aCharacters[GameClient()->m_Snap.m_LocalClientId].m_Cur.m_Weapon == WEAPON_LASER)
+		if(g_Config.m_ClRenderLaserLines && CurrentWeapon == WEAPON_LASER)
 		{
 			const std::vector<IGraphics::CLineItem> LaserLines = GameClient()->m_AutoUnfreeze.GetLaserLines(GameClient()->m_LocalCharacterPos + normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28, GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
-			for(int i = 0; i < LaserLines.size(); i++)
+			for(const IGraphics::CLineItem &Line : LaserLines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(LaserLines[i].m_X0, LaserLines[i].m_Y0), vec2(LaserLines[i].m_X1, LaserLines[i].m_Y1), Laser);
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), Laser);
 			}
 
 		}
 		
-		if(g_Config.m_ClRenderShotgunLines && GameClient()->m_Snap.m_aCharacters[GameClient()->m_Snap.m_LocalClientId].m_Cur.m_Weapon == WEAPON_SHOTGUN)
+		if(g_Config.m_ClRenderShotgunLines && CurrentWeapon == WEAPON_SHOTGUN)
 		{
 			const std::vector<IGraphics::CLineItem> LaserLines = GameClient()->m_AutoUnfreeze.GetLaserLines(GameClient()->m_LocalCharacterPos + normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.f * 0.75f, GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], GameClient()->m_aTuning[g_Config.m_ClDummy].m_LaserReach - 28);
-			for(int i = 0; i < (int)LaserLines.size(); i++)
+			for(const IGraphics::CLineItem &Line : LaserLines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(LaserLines[i].m_X0, LaserLines[i].m_Y0), vec2(LaserLines[i].m_X1, LaserLines[i].m_Y1), Laser);
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), Laser);
 			}
 
 		}
-		
-		int CurrentWeapon = GameClient()->m_Snap.m_aCharacters[GameClient()->m_Snap.m_LocalClientId].m_Cur.m_Weapon;
+
 		if(g_Config.m_ClRenderGrenadeLines && CurrentWeapon == WEAPON_GRENADE)
 		{		
 			const std::vector<IGraphics::CLineItem> Lines = GameClient()->m_Controls.GetProjectileLines(GameClient()->m_LocalCharacterPos + normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.0f * 0.75f, normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]), WEAPON_GRENADE);
-			for(int i = 0; i < (int)Lines.size(); i++)
+			for(const IGraphics::CLineItem &Line : Lines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(Lines[i].m_X0, Lines[i].m_Y0), vec2(Lines[i].m_X1, Lines[i].m_Y1), Laser);
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), Laser);
 			}
 			
 		}
@@ -262,9 +261,9 @@ void CGClientRender::OnRender()
 		if(g_Config.m_ClRenderGunLines && CurrentWeapon == WEAPON_GUN)
 		{
 			const std::vector<IGraphics::CLineItem> Lines = GameClient()->m_Controls.GetProjectileLines(GameClient()->m_LocalCharacterPos + normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]) * 28.0f * 0.75f, normalize(GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy]), WEAPON_GUN);
-			for(int i = 0; i < (int)Lines.size(); i++)
+			for(const IGraphics::CLineItem &Line : Lines)
 			{
-				GameClient()->m_Controls.DrawLine(vec2(Lines[i].m_X0, Lines[i].m_Y0), vec2(Lines[i].m_X1, Lines[i].m_Y1), Laser);
+				GameClient()->m_Controls.DrawLine(vec2(Line.m_X0, Line.m_Y0), vec2(Line.m_X1, Line.m_Y1), Laser);
 			}			
 		}
 	}

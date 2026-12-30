@@ -20,8 +20,8 @@ void CControls::AutoAled()
 	const vec2 m_Pos = GameClient()->m_PredictedChar.m_Pos;
 	const int LocalId = GameClient()->m_Snap.m_LocalClientId;
 	
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+	CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+	for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		const int i = player->GetId();
 		if(i == LocalId)

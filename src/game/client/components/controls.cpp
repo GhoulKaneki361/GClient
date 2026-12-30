@@ -837,8 +837,8 @@ void CControls::IDStealer()
 	if(IDForSteal <= -1)
 	{
 		float Range = 100000.f;
-		auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_GameWorld.ENTTYPE_CHARACTER));
-		for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+		CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+		for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 		{
 			const int i = player->GetId();
 			if(i == GameClient()->m_aLocalIds[g_Config.m_ClDummy] || i == GameClient()->m_aLocalIds[!g_Config.m_ClDummy])
@@ -1507,8 +1507,8 @@ int CControls::SnapInput(int *pData, bool ForceTAS)
 			int ID = -2;
 			int HookState = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_Predicted.m_HookState;
 			
-			auto *player = dynamic_cast<CCharacter *>(GameClient()->m_GameWorld.FindFirst(GameClient()->m_GameWorld.ENTTYPE_CHARACTER));
-			for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+			CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+			for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 			{
 				int i = player->GetId();
 				if(i == GameClient()->m_aLocalIds[g_Config.m_ClDummy])

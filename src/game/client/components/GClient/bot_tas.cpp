@@ -221,9 +221,11 @@ void CTasRecorder::DeleteTasWorld()
 
 void CTasRecorder::CheckFolder()
 {
-    std::filesystem::path Path = "Records";
-    if(!(std::filesystem::exists(Path) && std::filesystem::is_directory(Path)))
-        std::filesystem::create_directory("Records");
+	char DirectoryPath[128];
+	Storage()->GetCompletePath(IStorage::TYPE_SAVE, "", DirectoryPath, sizeof(DirectoryPath));
+
+    std::filesystem::path Path = std::string{DirectoryPath} + "/GClient/TAS Records";
+	std::filesystem::create_directories(Path);
 }
 
 void CTasRecorder::OnUpdate()
@@ -391,7 +393,6 @@ void CTasRecorder::StartRecord(std::string file_name)
 	m_LastTickTime = 0;
 	m_RecordAccumulator = 0.0f;
     m_StartTick = Client()->GameTick(g_Config.m_ClDummy);
-	current_tas_file = file_name;
 	CreateNewWorld();
 
 	//log_info("TAS", "Started tas recording to %s", "Records/" + file_name);
@@ -1201,14 +1202,16 @@ void CTasRecorder::HandleFakeAim()
 
 void CTasRecorder::SaveToFile()
 {
-    if(m_TasArray.empty() || current_tas_file.empty())
+    if(m_TasArray.empty())
     {
         dbg_msg("TAS DEBUG", "CANT DOING SAVE");
         return;
     }
 
 	char Path[128];
-	str_format(Path, sizeof(Path), "Records/%s", g_Config.m_ClTasCurrentFile);
+
+	const std::string FilePath = "GClient/TAS Records/" + std::string{g_Config.m_ClTasCurrentFile};
+	Storage()->GetCompletePath(IStorage::TYPE_SAVE, FilePath.c_str(), Path, sizeof(Path));
 
 	if(str_endswith(Path, ".tas") == nullptr)
 		str_append(Path, ".tas");
@@ -1264,7 +1267,11 @@ void CTasRecorder::LoadFromFile(std::string file_name)
     m_InputArray.clear();
     current_tas_file = file_name;
 
-    std::ifstream file("Records/" + file_name, std::ios::binary);
+	char Path[128];
+    const std::string FilePath = "GClient/TAS Records/" + current_tas_file;
+    Storage()->GetCompletePath(IStorage::TYPE_SAVE, FilePath.c_str(), Path, sizeof(Path));
+
+    std::ifstream file(Path, std::ios::binary);
     if(!file.is_open())
     {
 		char aBuf[64];

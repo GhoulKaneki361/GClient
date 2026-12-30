@@ -284,26 +284,53 @@ bool CAutoUnfreeze::CheckCollisionForLines(std::vector<IGraphics::CLineItem> Lin
 
 bool CAutoUnfreeze::IntersectCharacter(vec2 &m_Pos, vec2 &m_From, float &m_Energy, int &m_Bounces, vec2 From, vec2 To, int ID)
 {
-	int TargetID = ID == 1 ? GameClient()->m_Snap.m_LocalClientId : ID;
+	float Distance = 0.0f;
+	int ClosestId = -1;
 
-	vec2 At;
-	CCharacter *pOwnerChar = GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_Snap.m_LocalClientId);
-	CCharacter *pHit;
-	bool DontHitSelf = (g_Config.m_SvOldLaser || !GameClient()->m_PredictedWorld.m_WorldConfig.m_IsDDRace) || (m_Bounces == 0) || (ID == -1);
+	const int OwnID = ID == -1 ? GameClient()->m_Snap.m_LocalClientId : ID;
+	const CGameClient::CClientData &OwnClientData = GameClient()->m_aClients[ID];
 
-	if(pOwnerChar ? !pOwnerChar->LaserHitDisabled() : g_Config.m_SvHit)
-		pHit = GameClient()->m_PredictedWorld.IntersectCharacter(m_Pos, To, 0.f, At, DontHitSelf ? pOwnerChar : nullptr, GameClient()->m_Snap.m_LocalClientId);
-	else
-		pHit = GameClient()->m_PredictedWorld.IntersectCharacter(m_Pos, To, 0.f, At, DontHitSelf ? pOwnerChar : nullptr, GameClient()->m_Snap.m_LocalClientId, pOwnerChar);
+	for(int i = 0; i < MAX_CLIENTS; i++)
+	{
+		if(i == OwnID)
+			continue;
 
-	if(!pHit || (pHit == pOwnerChar && g_Config.m_SvOldLaser) || (pHit != pOwnerChar && pOwnerChar ? pOwnerChar->LaserHitDisabled() : !g_Config.m_SvHit))
-		return false;
+		const CGameClient::CClientData *Data = &GameClient()->m_aClients[i];
 
-	m_From = From;
-	m_Pos = At;
-	m_Energy = -1;
+		if(!Data || !Data->m_Active)
+			continue;
 
-	return true;
+		const vec2 Position = Data->m_Predicted.m_Pos;
+
+		const bool IsOneSuper = Data->m_Super || OwnClientData.m_Super;
+		const bool IsOneSolo = Data->m_Solo || OwnClientData.m_Solo;
+
+		if(!IsOneSuper && (!GameClient()->m_Teams.SameTeam(i, OwnID) || IsOneSolo))
+			continue;
+
+		vec2 ClosestPoint;
+		if(closest_point_on_line(m_Pos, To, Position, ClosestPoint))
+		{
+			if(distance(Position, ClosestPoint) < CCharacterCore::PhysicalSize())
+			{
+				if(ClosestId == -1 || distance(m_Pos, Position) < Distance)
+				{
+					m_Pos = ClosestPoint;
+					ClosestId = i;
+					Distance = distance(m_From, Position);
+				}
+			}
+		}
+	}
+
+	if (ClosestId >= 0)
+	{
+		m_From = From;
+		m_Energy = -1;
+
+		return true;
+	}
+	return false;
 }
 
 bool CAutoUnfreeze::HitCharacter(vec2 Position1, vec2 Position2, vec2 TargetPos, float TeeRadius, float *dist, vec2 *HitPos)

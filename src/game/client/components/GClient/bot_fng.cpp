@@ -64,8 +64,8 @@ int CControls::GetEnemyID()
 	int LocalID = GameClient()->m_Snap.m_LocalClientId;
     float Distance = 1337.0f * 1337.0f;
 	int TargetID = -1;
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+    CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+    for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		int i = player->GetId();
 		if(i == LocalID)
@@ -127,8 +127,8 @@ void CControls::TriggerBot()
 	int CurrentWeapon = GameClient()->m_PredictedChar.m_ActiveWeapon;
 	int LocalID = GameClient()->m_Snap.m_LocalClientId;
 	int TargetID = -1;
-	auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-	for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+	CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+	for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
 	{
 		int i = player->GetId();
 		if(i == LocalID)

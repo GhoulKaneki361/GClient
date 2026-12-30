@@ -45,7 +45,8 @@ void CTasRecorderSpawnRender::RefreshCharacters()
 		std::vector<CTasInput> m_StandPositions;
 
         char Filename[128];
-        str_format(Filename, sizeof(Filename), "Records/%s", g_Config.m_ClTasCurrentFile);
+		const std::string FilePath = "GClient/TAS Records/" + std::string{g_Config.m_ClTasCurrentFile};
+	    Storage()->GetCompletePath(IStorage::TYPE_SAVE, FilePath.c_str(), Filename, sizeof(Filename));
 
         std::ifstream file(Filename, std::ios::binary);
         if(!file.is_open())
@@ -144,8 +145,9 @@ void CTasRecorderSpawnRender::RenderPickupRadius()
     CScreenRect ScreenRect = Graphics()->GetScreen();
     ScreenRect.Expand(100.0f);
 
-    for(auto *pProj = (CPickup *)GameClient()->m_TasRecorder.m_TasWorld->FindFirst(CGameWorld::ENTTYPE_PICKUP); pProj; pProj = (CPickup *)pProj->NextEntity())
-    {
+	CGameWorld::CEntityIterator Iter(GameClient()->m_TasRecorder.m_TasWorld.get(), GameClient()->m_PredictedWorld.ENTTYPE_PICKUP);
+    for(Iter; CPickup *pProj = dynamic_cast<CPickup *>(Iter.Next());)
+	{
 	    const vec2 Pos = pProj->GetPos();
 	    if(!ScreenRect.Inside(Pos))
 		    return;

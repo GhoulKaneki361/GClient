@@ -70,8 +70,8 @@ void CFakeAim::DoFakeAim()
                 int ID = -1;
                 int LocalID = GameClient()->m_aLocalIds[Dummy];
                 float Distance = 1337.0f * 1337.0f; // Thanks, AllTheHaxx
-                auto *player = dynamic_cast<CCharacter *>(GameClient()->m_PredictedWorld.FindFirst(GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER));
-                for(; player; player = dynamic_cast<CCharacter *>(player->TypeNext()))
+		        CGameWorld::CEntityIterator Iter(&GameClient()->m_PredictedWorld, GameClient()->m_PredictedWorld.ENTTYPE_CHARACTER);
+		        for(Iter; CCharacter *player = dynamic_cast<CCharacter *>(Iter.Next());)
                 {
                     int i = player->GetId();
                     if(i == LocalID)
